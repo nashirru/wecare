@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Wecare Jatim — Inspirasi Jawa Timur</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans & Merriweather untuk nuansa editorial berita modern -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Merriweather"', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            red: '#C81E1E',      /* Merah editorial khas portal berita Jatim */
+                            redDark: '#9B1C1C',
+                            navy: '#0F172A',     /* Biru gelap tegas untuk aksen & header */
+                            gold: '#D97706',     /* Aksen hangat khas Jawa Timur / Madura */
+                            surface: '#F8FAFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        /* Ticker Berjalan dengan Pause saat Hover */
+        @keyframes marquee {
+            0% {
+                transform: translateX(0%);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .animate-marquee {
+            display: flex;
+            width: max-content;
+            animation: marquee 35s linear infinite;
+        }
+
+        .ticker-wrapper:hover .animate-marquee {
+            animation-play-state: paused;
+        }
+
+        /* Sembunyikan scrollbar horizontal pada menu jika diperlukan */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Mencegah kedipan konten Alpine sebelum inisialisasi */
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-brand-red selection:text-white"
+    x-data="newsPortal()" x-init="initApp()">
+
+    <!-- 1. TOP BAR: LABEL PREVIEW, TANGGAL & TICKER BERITA TERKINI -->
+    <div class="bg-brand-navy text-white text-xs border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-9 gap-3">
+            <!-- Kiri: Label Terkini & Ticker -->
+            <div class="flex items-center flex-1 overflow-hidden gap-3">
+                <span
+                    class="bg-brand-red text-white font-extrabold uppercase tracking-wider px-2.5 py-1 rounded text-[11px] shrink-0 flex items-center gap-1.5 shadow-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                    Terkini
+                </span>
+
+                <div class="ticker-wrapper overflow-hidden flex-1 relative mask-fade">
+                    <div class="animate-marquee gap-8 items-center">
+                        <!-- Duplikasi item agar looping mulus -->
+                        <template x-for="(item, idx) in [...articles.slice(0, 6), ...articles.slice(0, 6)]" :key="idx">
+                            <button @click="openArticle(item)"
+                                class="text-slate-200 hover:text-amber-400 transition whitespace-nowrap flex items-center gap-2 text-left">
+                                <span class="text-amber-400 font-semibold" x-text="'[' + item.category + ']'"></span>
+                                <span x-text="item.title"></span>
+                                <span class="text-slate-600 mx-2">•</span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kanan: Badge Preview Desain & Tanggal -->
+            <div class="hidden md:flex items-center gap-3 shrink-0">
+                <span class="text-slate-400" x-text="currentDate"></span>
+                <span
+                    class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-semibold text-[10px] tracking-wide uppercase">
+                    Preview Desain
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. HEADER UTAMA: LOGO, PENCARIAN & SOSIAL MEDIA -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+
+                <!-- Baris Atas Mobile: Hamburger + Logo + Dark Mode -->
+                <div class="w-full md:w-auto flex items-center justify-between">
+                    <!-- Tombol Drawer Mobile -->
+                    <button @click="mobileMenuOpen = true" aria-label="Buka Menu"
+                        class="lg:hidden p-2.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+
+                    <!-- Logo & Tagline -->
+                    <a href="#beranda" @click.prevent="resetView()" class="flex items-center gap-3 group">
+                        <img src="https://wecarejatim.com/wp-content/uploads/2026/10/cropped-WeCare__400_x_200_piksel___1_-removebg-preview.png"
+                            alt="Logo Wecare Jatim"
+                            onerror="this.onerror=null; this.src='https://placehold.co/240x90/C81E1E/FFFFFF?text=WECARE+JATIM';"
+                            class="h-12 sm:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:brightness-110">
+                        <div class="hidden sm:block border-l-2 border-brand-red pl-3">
+                            <span class="block text-[11px] font-bold uppercase tracking-widest text-brand-red">Portal
+                                Berita</span>
+                            <span class="block text-sm font-serif italic text-slate-600 dark:text-slate-300">Inspirasi
+                                Jawa Timur</span>
+                        </div>
+                    </a>
+
+                    <!-- Tombol Dark Mode & Preview Badge Mobile -->
+                    <div class="flex items-center gap-2 md:hidden">
+                        <span
+                            class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold">
+                            Preview Desain
+                        </span>
+                        <button @click="toggleDarkMode()" aria-label="Ganti Tema"
+                            class="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-400">
+                            <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                            </svg>
+                            <svg x-show="darkMode" x-cloak class="w-5 h-5" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pencarian & Ikon Sosial Media (Desktop & Mobile Full Width) -->
+                <div class="w-full md:w-auto flex items-center gap-3 sm:gap-4">
+                    <!-- Kotak Pencarian -->
+                    <div class="relative flex-1 md:w-72 lg:w-80">
+                        <input type="text" x-model="searchQuery" @input="handleSearch()"
+                            placeholder="Cari berita Jawa Timur..."
+                            class="w-full pl-10 pr-8 py-2.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-900 focus:border-brand-red focus:ring-2 focus:ring-brand-red/20 outline-none transition">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <button x-show="searchQuery.length > 0" @click="searchQuery = ''; selectedCategory = 'Semua'"
+                            x-cloak
+                            class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Ikon Sosial Media (Facebook, Twitter/X, YouTube) -->
+                    <div class="hidden sm:flex items-center gap-1.5">
+                        <a href="#facebook" @click.prevent="showToast('Membuka halaman resmi Facebook Wecare Jatim')"
+                            aria-label="Facebook"
+                            class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#1877F2] hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path
+                                    d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+                            </svg>
+                        </a>
+                        <a href="#twitter" @click.prevent="showToast('Membuka akun X / Twitter Wecare Jatim')"
+                            aria-label="Twitter / X"
+                            class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-black hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path
+                                    d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                            </svg>
+                        </a>
+                        <a href="#youtube" @click.prevent="showToast('Membuka kanal YouTube Wecare Jatim TV')"
+                            aria-label="YouTube"
+                            class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#FF0000] hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path
+                                    d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Tombol Dark Mode Desktop -->
+                    <button @click="toggleDarkMode()" aria-label="Ganti Mode Gelap/Terang"
+                        class="hidden md:flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 text-xs font-semibold transition">
+                        <svg x-show="!darkMode" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                        <svg x-show="darkMode" x-cloak class="w-4 h-4" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <span x-text="darkMode ? 'Terang' : 'Gelap'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. NAVBAR STICKY DENGAN DROPDOWN (DESKTOP) -->
+    <nav class="sticky top-0 z-40 bg-brand-red text-white shadow-md border-b border-red-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Desktop Menu -->
+            <ul class="hidden lg:flex items-center justify-between text-[13px] font-bold tracking-wide">
+                <li>
+                    <button @click="resetView()"
+                        :class="selectedCategory === 'Semua' && !activeArticle ? 'bg-brand-redDark text-amber-300' : 'hover:bg-brand-redDark'"
+                        class="px-3.5 py-3.5 flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        <span>Beranda</span>
+                    </button>
+                </li>
+
+                <template x-for="menu in navMenus" :key="menu.name">
+                    <li class="relative group">
+                        <button @click="filterByCategory(menu.name)"
+                            :class="selectedCategory === menu.name ? 'bg-brand-redDark text-amber-300' : 'hover:bg-brand-redDark'"
+                            class="px-3 py-3.5 flex items-center gap-1 transition whitespace-nowrap">
+                            <span x-text="menu.name"></span>
+                            <svg x-show="menu.sub"
+                                class="w-3.5 h-3.5 opacity-80 group-hover:rotate-180 transition-transform" fill="none"
+                                stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <!-- Dropdown Submenu -->
+                        <div x-show="menu.sub"
+                            class="invisible opacity-0 group-hover:visible group-hover:opacity-100 absolute left-0 top-full w-48 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-xl shadow-xl border border-slate-200 dark:border-slate-800 py-1.5 transition-all duration-150 z-50">
+                            <template x-for="subItem in menu.sub" :key="subItem">
+                                <button @click="filterByCategory(subItem)"
+                                    class="w-full text-left px-4 py-2.5 text-xs font-semibold hover:bg-red-50 dark:hover:bg-slate-800 hover:text-brand-red flex items-center justify-between transition">
+                                    <span x-text="subItem"></span>
+                                    <span class="text-slate-400 text-[10px]">→</span>
+                                </button>
+                            </template>
+                        </div>
+                    </li>
+                </template>
+            </ul>
+
+            <!-- Mobile Quick Horizontal Scroll Bar (Untuk akses cepat kategori di HP) -->
+            <div class="flex lg:hidden items-center gap-2 py-2 overflow-x-auto no-scrollbar text-xs font-bold">
+                <button @click="resetView()"
+                    :class="selectedCategory === 'Semua' && !activeArticle ? 'bg-white text-brand-red' : 'bg-brand-redDark/70 text-white'"
+                    class="px-3 py-1.5 rounded-lg shrink-0 transition">
+                    Semua
+                </button>
+                <template x-for="menu in navMenus" :key="menu.name">
+                    <button @click="filterByCategory(menu.name)"
+                        :class="selectedCategory === menu.name ? 'bg-white text-brand-red' : 'bg-brand-redDark/70 text-white'"
+                        class="px-3 py-1.5 rounded-lg shrink-0 transition" x-text="menu.name">
+                    </button>
+                </template>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MOBILE DRAWER HAMBURGER DENGAN ACCORDION -->
+    <div x-show="mobileMenuOpen" x-cloak class="fixed inset-0 z-50 lg:hidden flex">
+        <!-- Backdrop -->
+        <div @click="mobileMenuOpen = false" x-transition.opacity
+            class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs"></div>
+
+        <!-- Panel Drawer -->
+        <div x-transition:enter="transition ease-out duration-200 transform"
+            x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
+            x-transition:leave="transition ease-in duration-150 transform" x-transition:leave-start="translate-x-0"
+            x-transition:leave-end="-translate-x-full"
+            class="relative w-80 max-w-[85vw] bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col overflow-y-auto z-10">
+
+            <!-- Header Drawer -->
+            <div class="p-4 bg-brand-navy text-white flex items-center justify-between">
+                <div>
+                    <span class="font-extrabold text-base tracking-tight">WECARE JATIM</span>
+                    <span class="block text-[11px] text-amber-400">Inspirasi Jawa Timur</span>
+                </div>
+                <button @click="mobileMenuOpen = false"
+                    class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Accordion Menu -->
+            <div class="p-3 flex-1 divide-y divide-slate-100 dark:divide-slate-800">
+                <button @click="resetView(); mobileMenuOpen = false"
+                    class="w-full text-left py-3 px-3 font-bold text-sm text-brand-red flex items-center justify-between">
+                    <span>Beranda Utama</span>
+                </button>
+
+                <template x-for="(menu, index) in navMenus" :key="menu.name">
+                    <div class="py-1" x-data="{ openAcc: false }">
+                        <div class="flex items-center justify-between">
+                            <button @click="filterByCategory(menu.name); mobileMenuOpen = false"
+                                class="flex-1 text-left py-2.5 px-3 font-semibold text-sm text-slate-800 dark:text-slate-200 hover:text-brand-red"
+                                x-text="menu.name">
+                            </button>
+                            <button x-show="menu.sub" @click="openAcc = !openAcc"
+                                class="p-2.5 text-slate-500 hover:text-brand-red">
+                                <svg class="w-4 h-4 transition-transform" :class="openAcc ? 'rotate-180' : ''"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Isi Accordion -->
+                        <div x-show="menu.sub && openAcc" x-cloak
+                            class="pl-6 pr-2 pb-2 space-y-1 bg-slate-50 dark:bg-slate-800/50 rounded-lg mx-2">
+                            <template x-for="subItem in menu.sub" :key="subItem">
+                                <button @click="filterByCategory(subItem); mobileMenuOpen = false"
+                                    class="w-full text-left py-2 px-3 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-red block"
+                                    x-text="'• ' + subItem">
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Footer Drawer -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <p class="font-semibold text-slate-700 dark:text-slate-300 mb-1">Redaksi Wecare Jatim</p>
+                <p>Bangkalan, Jawa Timur • Preview Desain 2026</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- KONTEN UTAMA (PORTAL BERANDA ATAU DETAIL ARTIKEL TANPA RELOAD)        -->
+    <!-- ===================================================================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- MODE 1: TAMPILAN DETAIL ARTIKEL (MUNCUL SAAT BERITA DIKLIK) -->
+        <section x-show="activeArticle !== null" x-cloak class="animate-fadeIn">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Kolom Artikel Utama (8 Kolom) -->
+                <article
+                    class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-8 shadow-xs border border-slate-200 dark:border-slate-800">
+                    <!-- Breadcrumb -->
+                    <nav class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-5">
+                        <button @click="resetView()" class="hover:text-brand-red font-semibold">Beranda</button>
+                        <span>/</span>
+                        <button @click="filterByCategory(activeArticle?.category)" class="text-brand-red font-bold"
+                            x-text="activeArticle?.category"></button>
+                        <span>/</span>
+                        <span class="truncate max-w-[200px] sm:max-w-xs" x-text="activeArticle?.title"></span>
+                    </nav>
+
+                    <!-- Badge Kategori & Penanda Contoh -->
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span
+                            class="bg-brand-red text-white text-xs font-bold px-3 py-1 rounded-md uppercase tracking-wider"
+                            x-text="activeArticle?.category"></span>
+                        <span x-show="activeArticle?.subCategory"
+                            class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold px-2.5 py-1 rounded-md"
+                            x-text="activeArticle?.subCategory"></span>
+                        <span
+                            class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-semibold px-2.5 py-1 rounded-md border border-amber-300/50">
+                            Berita Contoh
+                        </span>
+                    </div>
+
+                    <!-- Judul Berita -->
+                    <h1 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white leading-tight mb-4"
+                        x-text="activeArticle?.title"></h1>
+
+                    <!-- Meta Penulis & Tanggal -->
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-4 py-3.5 border-y border-slate-200 dark:border-slate-800 mb-6 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-9 h-9 rounded-full bg-brand-navy text-white font-bold flex items-center justify-center text-xs">
+                                WJ
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900 dark:text-slate-100" x-text="activeArticle?.author">
+                                </p>
+                                <p class="text-xs" x-text="activeArticle?.date + ' • ' + activeArticle?.readTime"></p>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Share -->
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold hidden sm:inline">Bagikan:</span>
+                            <button @click="shareArticle('WhatsApp')"
+                                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                                WhatsApp
+                            </button>
+                            <button @click="shareArticle('Facebook')"
+                                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                                Facebook
+                            </button>
+                            <button @click="copyArticleLink()"
+                                class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition">
+                                Salin Tautan
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Gambar Utama -->
+                    <figure class="mb-6">
+                        <img :src="activeArticle?.image" :alt="activeArticle?.title" loading="lazy"
+                            class="w-full h-64 sm:h-96 object-cover rounded-xl bg-slate-200 dark:bg-slate-800">
+                        <figcaption class="text-xs text-slate-500 dark:text-slate-400 mt-2 italic"
+                            x-text="'Ilustrasi: ' + activeArticle?.caption + ' (Konten Contoh Wecare Jatim)'">
+                        </figcaption>
+                    </figure>
+
+                    <!-- Isi Artikel -->
+                    <div class="space-y-4 text-base sm:text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">
+                        <template x-for="(paragraph, pIdx) in activeArticle?.content" :key="pIdx">
+                            <p x-text="paragraph"
+                                :class="pIdx === 0 ? 'first-letter:text-4xl first-letter:font-serif first-letter:font-bold first-letter:text-brand-red first-letter:mr-1.5 first-letter:float-left' : ''">
+                            </p>
+                        </template>
+                    </div>
+
+                    <!-- Tombol Kembali -->
+                    <div
+                        class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <button @click="resetView()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-red hover:text-white font-bold text-sm transition">
+                            <span>← Kembali ke Beranda</span>
+                        </button>
+                        <span class="text-xs text-slate-400">Tag: #JawaTimur #WecareJatim #Contoh</span>
+                    </div>
+
+                    <!-- Berita Terkait -->
+                    <div class="mt-10 pt-8 border-t-2 border-slate-200 dark:border-slate-800">
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                            <span class="w-1.5 h-6 bg-brand-red rounded-full"></span>
+                            Berita Terkait Lainnya
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <template x-for="rel in relatedArticles" :key="rel.id">
+                                <article @click="openArticle(rel)"
+                                    class="cursor-pointer group bg-slate-50 dark:bg-slate-800/50 rounded-xl overflow-hidden border border-slate-200/70 dark:border-slate-800 hover:border-brand-red transition">
+                                    <img :src="rel.image" :alt="rel.title" loading="lazy"
+                                        class="w-full h-32 object-cover group-hover:scale-105 transition duration-300">
+                                    <div class="p-3">
+                                        <span class="text-[10px] font-bold text-brand-red uppercase"
+                                            x-text="rel.category"></span>
+                                        <h4 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-2 group-hover:text-brand-red mt-1"
+                                            x-text="rel.title"></h4>
+                                    </div>
+                                </article>
+                            </template>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Sidebar Kanan (4 Kolom) -->
+                <aside class="lg:col-span-4 space-y-6">
+                    <div class="sticky top-20 space-y-6">
+                        <!-- Terpopuler di Halaman Detail -->
+                        <div
+                            class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-xs border border-slate-200 dark:border-slate-800">
+                            <div class="flex items-center justify-between pb-3 mb-4 border-b-2 border-brand-red">
+                                <h2
+                                    class="font-extrabold text-base uppercase tracking-wider text-slate-900 dark:text-white">
+                                    Terpopuler</h2>
+                                <span
+                                    class="text-[10px] font-bold bg-red-100 dark:bg-red-950 text-brand-red px-2 py-0.5 rounded">Top
+                                    5</span>
+                            </div>
+                            <div class="space-y-4">
+                                <template x-for="(pop, idx) in popularArticles" :key="pop.id">
+                                    <div @click="openArticle(pop)"
+                                        class="flex items-start gap-3.5 cursor-pointer group">
+                                        <span
+                                            class="text-2xl font-serif font-black text-slate-300 dark:text-slate-700 group-hover:text-brand-red transition w-6 shrink-0"
+                                            x-text="idx + 1"></span>
+                                        <div>
+                                            <span class="text-[10px] font-bold uppercase text-brand-red"
+                                                x-text="pop.category + ' • Contoh'"></span>
+                                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-brand-red leading-snug transition"
+                                                x-text="pop.title"></h3>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- MODE 2: TAMPILAN PORTAL BERANDA / HASIL FILTER & PENCARIAN -->
+        <div x-show="activeArticle === null" class="space-y-10">
+
+            <!-- Banner Status Filter / Pencarian (Muncul jika user sedang filter kategori atau mencari) -->
+            <div x-show="selectedCategory !== 'Semua' || searchQuery.trim() !== ''" x-cloak
+                class="bg-white dark:bg-slate-900 border-l-4 border-brand-red rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Menampilkan arsip berita:</p>
+                    <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">
+                        <span x-show="selectedCategory !== 'Semua'" x-text="'Kategori: ' + selectedCategory"></span>
+                        <span x-show="selectedCategory !== 'Semua' && searchQuery !== ''"> • </span>
+                        <span x-show="searchQuery !== ''" x-text="'Pencarian: &quot;' + searchQuery + '&quot;'"></span>
+                        <span class="text-sm font-normal text-slate-500 ml-2"
+                            x-text="'(' + filteredArticles.length + ' artikel contoh)'"></span>
+                    </h2>
+                </div>
+                <button @click="resetView()"
+                    class="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-red hover:text-white text-xs font-bold transition">
+                    Reset Filter
+                </button>
+            </div>
+
+            <!-- 4. HERO SECTION: 1 HEADLINE BESAR + 3 HEADLINE PENDAMPING (Hanya di Beranda Utama) -->
+            <section x-show="selectedCategory === 'Semua' && searchQuery.trim() === ''" aria-label="Berita Utama">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                    <!-- 1 Headline Besar (Kiri - 7 Kolom) -->
+                    <article @click="openArticle(heroMain)"
+                        class="lg:col-span-7 relative rounded-2xl overflow-hidden shadow-md group cursor-pointer min-h-[340px] sm:min-h-[430px] flex flex-col justify-end bg-slate-900">
+                        <img :src="heroMain.image" :alt="heroMain.title"
+                            class="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent">
+                        </div>
+
+                        <div class="relative p-5 sm:p-8 z-10">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span
+                                    class="bg-brand-red text-white text-xs font-extrabold px-2.5 py-1 rounded uppercase tracking-wider"
+                                    x-text="heroMain.category"></span>
+                                <span
+                                    class="bg-amber-500/90 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded">Contoh</span>
+                                <span class="text-slate-300 text-xs" x-text="heroMain.timeAgo"></span>
+                            </div>
+                            <h1 class="font-serif text-xl sm:text-3xl font-black text-white leading-tight group-hover:text-amber-300 transition mb-2.5"
+                                x-text="heroMain.title"></h1>
+                            <p class="text-slate-200 text-xs sm:text-sm line-clamp-2 max-w-2xl"
+                                x-text="heroMain.excerpt"></p>
+                        </div>
+                    </article>
+
+                    <!-- 3 Headline Pendamping (Kanan - 5 Kolom) -->
+                    <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+                        <template x-for="subHero in heroSecondary" :key="subHero.id">
+                            <article @click="openArticle(subHero)"
+                                class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-xs border border-slate-200/80 dark:border-slate-800 hover:border-brand-red dark:hover:border-brand-red transition cursor-pointer group flex gap-3.5 items-center flex-1">
+                                <div
+                                    class="w-28 h-24 sm:w-32 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-slate-800">
+                                    <img :src="subHero.image" :alt="subHero.title" loading="lazy"
+                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span class="text-[11px] font-extrabold text-brand-red uppercase"
+                                            x-text="subHero.category"></span>
+                                        <span
+                                            class="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-1.5 py-0.5 rounded font-semibold">Contoh</span>
+                                    </div>
+                                    <h2 class="font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-brand-red transition"
+                                        x-text="subHero.title"></h2>
+                                    <span class="block text-[11px] text-slate-400 mt-1.5"
+                                        x-text="subHero.timeAgo"></span>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- 5. LAYOUT 2 KOLOM: BERITA TERBARU (KIRI) & TERPOPULER + IKLAN (KANAN STICKY) -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                <!-- KOLOM KIRI (8 Kolom): BERITA TERBARU -->
+                <div class="lg:col-span-8">
+                    <div
+                        class="flex items-center justify-between pb-3 mb-6 border-b-2 border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-7 bg-brand-red rounded-full"></span>
+                            <h2
+                                class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                <span
+                                    x-text="selectedCategory === 'Semua' ? 'Berita Terbaru' : 'Berita ' + selectedCategory"></span>
+                            </h2>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Jawa Timur &
+                            Sekitarnya</span>
+                    </div>
+
+                    <!-- State Kosong Jika Pencarian Tidak Ditemukan -->
+                    <div x-show="visibleArticles.length === 0" x-cloak
+                        class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800">
+                        <p class="text-lg font-bold text-slate-800 dark:text-white mb-1">Berita tidak ditemukan</p>
+                        <p class="text-sm text-slate-500 mb-4">Coba gunakan kata kunci lain atau pilih kategori di menu
+                            navigasi.</p>
+                        <button @click="resetView()"
+                            class="px-4 py-2 bg-brand-red text-white text-xs font-bold rounded-lg">Tampilkan Semua
+                            Berita</button>
+                    </div>
+
+                    <!-- Daftar Berita Terbaru -->
+                    <div class="space-y-5">
+                        <template x-for="article in visibleArticles" :key="article.id">
+                            <article @click="openArticle(article)"
+                                class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-slate-800 hover:border-brand-red/60 transition cursor-pointer group flex flex-col sm:flex-row gap-4 sm:gap-5">
+                                <!-- Thumbnail -->
+                                <div
+                                    class="w-full sm:w-52 h-44 sm:h-36 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-slate-800 relative">
+                                    <img :src="article.image" :alt="article.title" loading="lazy"
+                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                    <span
+                                        class="absolute top-2.5 left-2.5 bg-brand-navy/90 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                                        Contoh
+                                    </span>
+                                </div>
+
+                                <!-- Konten Ringkas -->
+                                <div class="flex-1 flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2 text-xs mb-1.5">
+                                            <span class="font-extrabold text-brand-red uppercase tracking-wide"
+                                                x-text="article.category"></span>
+                                            <span x-show="article.subCategory" class="text-slate-400">•</span>
+                                            <span x-show="article.subCategory"
+                                                class="font-semibold text-slate-600 dark:text-slate-300"
+                                                x-text="article.subCategory"></span>
+                                            <span class="text-slate-400">•</span>
+                                            <span class="text-slate-500 dark:text-slate-400"
+                                                x-text="article.timeAgo"></span>
+                                        </div>
+
+                                        <h3 class="font-serif text-lg sm:text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-red transition leading-snug mb-2"
+                                            x-text="article.title"></h3>
+
+                                        <p class="text-slate-600 dark:text-slate-400 text-xs sm:text-sm line-clamp-2 leading-relaxed"
+                                            x-text="article.excerpt"></p>
+                                    </div>
+
+                                    <div
+                                        class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
+                                        <span x-text="'Oleh ' + article.author"></span>
+                                        <span
+                                            class="font-bold text-brand-red group-hover:translate-x-1 transition-transform">Baca
+                                            selengkapnya →</span>
+                                    </div>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+
+                    <!-- Tombol Muat Lebih Banyak -->
+                    <div x-show="visibleCount < filteredArticles.length" class="mt-8 text-center">
+                        <button @click="loadMore()"
+                            class="px-6 py-3 rounded-xl bg-brand-navy hover:bg-brand-red text-white font-bold text-sm shadow-sm transition inline-flex items-center gap-2">
+                            <span>Muat Lebih Banyak</span>
+                            <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full"
+                                x-text="'+' + (filteredArticles.length - visibleCount)"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KOLOM KANAN (4 Kolom - Sticky di Desktop): TERPOPULER & SLOT IKLAN -->
+                <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-6">
+
+                    <!-- Widget Berita Terpopuler 1-5 -->
+                    <div
+                        class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center justify-between pb-3 mb-5 border-b-2 border-brand-red">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-brand-red" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                        d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                                <h2 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">Berita
+                                    Terpopuler</h2>
+                            </div>
+                            <span
+                                class="bg-red-100 dark:bg-red-950 text-brand-red text-[10px] font-extrabold uppercase px-2 py-0.5 rounded">Populer</span>
+                        </div>
+
+                        <ol class="space-y-4 divide-y divide-slate-100 dark:divide-slate-800">
+                            <template x-for="(pop, idx) in popularArticles" :key="pop.id">
+                                <li @click="openArticle(pop)"
+                                    class="pt-4 first:pt-0 flex items-start gap-3.5 cursor-pointer group">
+                                    <span
+                                        class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-brand-red group-hover:text-white text-slate-700 dark:text-slate-300 font-serif font-black text-base flex items-center justify-center shrink-0 transition"
+                                        x-text="idx + 1"></span>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-1.5 mb-1">
+                                            <span class="text-[10px] font-extrabold uppercase text-brand-red"
+                                                x-text="pop.category"></span>
+                                            <span class="text-[10px] text-slate-400">• Contoh</span>
+                                        </div>
+                                        <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand-red leading-snug transition"
+                                            x-text="pop.title"></h3>
+                                    </div>
+                                </li>
+                            </template>
+                        </ol>
+                    </div>
+
+                    <!-- Slot Iklan Placeholder Bersih (Tanpa Konten Terlarang) -->
+                    <div
+                        class="bg-slate-100 dark:bg-slate-900/90 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center">
+                        <span
+                            class="inline-block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Ruang
+                            Iklan & Mitra</span>
+                        <div
+                            class="bg-gradient-to-br from-brand-navy to-slate-800 text-white rounded-xl p-5 shadow-inner">
+                            <p class="text-xs uppercase tracking-wider text-amber-400 font-bold mb-1">Wecare Jatim Media
+                                Partner</p>
+                            <h3 class="font-serif text-lg font-bold mb-2">Publikasi Kegiatan & UMKM Jawa Timur</h3>
+                            <p class="text-xs text-slate-300 mb-4 leading-relaxed">Jangkau pembaca di seluruh Jawa Timur
+                                dan Madura melalui jaringan informasi terpercaya.</p>
+                            <button @click="showToast('Hubungi redaksi: wecare.jatim@gmail.com')"
+                                class="px-4 py-2 rounded-lg bg-brand-red hover:bg-red-700 text-white text-xs font-bold transition">
+                                Info Kerja Sama
+                            </button>
+                        </div>
+                        <span class="block text-[10px] text-slate-400 mt-2">Slot Banner 300×250 px (Placeholder)</span>
+                    </div>
+
+                </aside>
+            </section>
+
+            <!-- 6. SECTION PER KATEGORI: MADURA, PEMERINTAHAN, PARIWISATA (GRID CARD) -->
+            <section x-show="selectedCategory === 'Semua' && searchQuery.trim() === ''" class="space-y-10 pt-4">
+                <template x-for="sectionCat in ['Madura', 'Pemerintahan', 'Pariwisata']" :key="sectionCat">
+                    <div
+                        class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-7 shadow-xs border border-slate-200/80 dark:border-slate-800">
+                        <!-- Header Section Kategori -->
+                        <div
+                            class="flex items-center justify-between pb-3 mb-6 border-b-2 border-slate-100 dark:border-slate-800">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2 h-6 bg-brand-red rounded-full"></span>
+                                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white uppercase tracking-wide"
+                                    x-text="'Sorotan ' + sectionCat"></h2>
+                            </div>
+                            <button @click="filterByCategory(sectionCat)"
+                                class="text-xs font-bold text-brand-red hover:underline flex items-center gap-1">
+                                <span>Lihat Semua</span>
+                                <span>→</span>
+                            </button>
+                        </div>
+
+                        <!-- Grid 3 Card Berita per Kategori -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <template x-for="item in getCategoryArticles(sectionCat, 3)" :key="item.id">
+                                <article @click="openArticle(item)" class="group cursor-pointer flex flex-col">
+                                    <div
+                                        class="relative h-44 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 mb-3">
+                                        <img :src="item.image" :alt="item.title" loading="lazy"
+                                            class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                        <span x-show="item.subCategory"
+                                            class="absolute bottom-2.5 left-2.5 bg-brand-red text-white text-[10px] font-bold px-2.5 py-0.5 rounded"
+                                            x-text="item.subCategory"></span>
+                                        <span
+                                            class="absolute top-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-semibold px-2 py-0.5 rounded">Contoh</span>
+                                    </div>
+                                    <span class="text-[11px] text-slate-400 mb-1" x-text="item.timeAgo"></span>
+                                    <h3 class="font-bold text-base text-slate-900 dark:text-white group-hover:text-brand-red leading-snug line-clamp-2 transition mb-2"
+                                        x-text="item.title"></h3>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed"
+                                        x-text="item.excerpt"></p>
+                                </article>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 7. FOOTER LENGKAP -->
+    <footer class="bg-brand-navy text-slate-300 border-t-4 border-brand-red mt-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-slate-800">
+
+                <!-- Kolom 1: Logo & Alamat Redaksi (5 Kolom) -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white inline-block p-2.5 rounded-xl">
+                        <img src="https://wecarejatim.com/wp-content/uploads/2026/10/cropped-WeCare__400_x_200_piksel___1_-removebg-preview.png"
+                            alt="Wecare Jatim"
+                            onerror="this.onerror=null; this.src='https://placehold.co/200x75/C81E1E/FFFFFF?text=WECARE+JATIM';"
+                            class="h-11 w-auto object-contain">
+                    </div>
+                    <p class="text-sm text-slate-300 font-serif italic">"Inspirasi Jawa Timur"</p>
+                    <div class="text-xs text-slate-400 space-y-1.5 leading-relaxed">
+                        <p class="font-bold text-white uppercase tracking-wider">Alamat Redaksi:</p>
+                        <p>Kompleks Grand Smith, RT.01/RW.02, Blandungan, Mertajasah, Kec. Bangkalan, Kabupaten
+                            Bangkalan, Jawa Timur 69119</p>
+                        <p class="pt-1">
+                            <span class="text-white font-semibold">Telp / WhatsApp:</span> 0877-7041-7721
+                        </p>
+                        <p>
+                            <span class="text-white font-semibold">Email:</span> wecare.jatim@gmail.com
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Kolom 2: Kanal Utama (3 Kolom) -->
+                <div class="lg:col-span-3">
+                    <h3 class="text-white font-extrabold text-sm uppercase tracking-wider mb-4">Kanal Berita</h3>
+                    <ul class="grid grid-cols-2 gap-2 text-xs">
+                        <li><button @click="filterByCategory('Madura')"
+                                class="hover:text-amber-400 transition">Madura</button></li>
+                        <li><button @click="filterByCategory('Pemerintahan')"
+                                class="hover:text-amber-400 transition">Pemerintahan</button></li>
+                        <li><button @click="filterByCategory('Pariwisata')"
+                                class="hover:text-amber-400 transition">Pariwisata</button></li>
+                        <li><button @click="filterByCategory('Pendidikan')"
+                                class="hover:text-amber-400 transition">Pendidikan</button></li>
+                        <li><button @click="filterByCategory('Politik')"
+                                class="hover:text-amber-400 transition">Politik</button></li>
+                        <li><button @click="filterByCategory('Kesehatan')"
+                                class="hover:text-amber-400 transition">Kesehatan</button></li>
+                        <li><button @click="filterByCategory('Peristiwa')"
+                                class="hover:text-amber-400 transition">Peristiwa</button></li>
+                        <li><button @click="filterByCategory('Kuliner')"
+                                class="hover:text-amber-400 transition">Kuliner</button></li>
+                    </ul>
+                </div>
+
+                <!-- Kolom 3: Informasi Perusahaan & Sosial Media (4 Kolom) -->
+                <div class="lg:col-span-4 space-y-4">
+                    <h3 class="text-white font-extrabold text-sm uppercase tracking-wider">Tentang & Kebijakan</h3>
+                    <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                        <li><a href="#redaksi" @click.prevent="showToast('Halaman Susunan Redaksi Wecare Jatim')"
+                                class="hover:text-amber-400 transition">Redaksi</a></li>
+                        <li><a href="#tentang" @click.prevent="showToast('Tentang Kami — Wecare Jatim')"
+                                class="hover:text-amber-400 transition">Tentang Kami</a></li>
+                        <li><a href="#pedoman" @click.prevent="showToast('Pedoman Media Siber Dewan Pers')"
+                                class="hover:text-amber-400 transition">Pedoman Media Siber</a></li>
+                        <li><a href="#privasi" @click.prevent="showToast('Kebijakan Privasi Pengguna')"
+                                class="hover:text-amber-400 transition">Kebijakan Privasi</a></li>
+                        <li><a href="#disclaimer" @click.prevent="showToast('Disclaimer & Ketentuan Layanan')"
+                                class="hover:text-amber-400 transition">Disclaimer</a></li>
+                        <li><a href="#sitemap" @click.prevent="showToast('Peta Situs / Sitemap Portal')"
+                                class="hover:text-amber-400 transition">Sitemap</a></li>
+                    </ul>
+
+                    <div class="pt-2">
+                        <p class="text-xs font-bold text-white mb-2.5">Ikuti Kanal Resmi Kami:</p>
+                        <div class="flex items-center gap-2.5">
+                            <a href="#fb" @click.prevent="showToast('Facebook Wecare Jatim')"
+                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-[#1877F2] text-white flex items-center justify-center transition"
+                                aria-label="Facebook">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                    <path
+                                        d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+                                </svg>
+                            </a>
+                            <a href="#tw" @click.prevent="showToast('Twitter / X Wecare Jatim')"
+                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-black text-white flex items-center justify-center transition"
+                                aria-label="Twitter">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                    <path
+                                        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                                </svg>
+                            </a>
+                            <a href="#yt" @click.prevent="showToast('YouTube Wecare Jatim')"
+                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-[#FF0000] text-white flex items-center justify-center transition"
+                                aria-label="YouTube">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                    <path
+                                        d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Baris Copyright -->
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+                <p>Copyright © 2026 - Wecare Jatim. Seluruh hak cipta dilindungi.</p>
+                <span class="bg-slate-800 text-amber-300 px-2.5 py-1 rounded text-[11px] font-semibold">
+                    Preview Desain • Konten Contoh
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- TOMBOL KEMBALI KE ATAS -->
+    <button x-show="showScrollTop" x-cloak x-transition @click="window.scrollTo({ top: 0, behavior: 'smooth' })"
+        aria-label="Kembali ke atas"
+        class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-brand-red hover:bg-brand-redDark text-white shadow-lg flex items-center justify-center transition transform hover:-translate-y-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7" />
+        </svg>
+    </button>
+
+    <!-- NOTIFIKASI TOAST RINGAN (PENGGANTI ALERT) -->
+    <div x-show="toastMessage !== ''" x-cloak x-transition
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2 border border-slate-700 dark:border-slate-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span x-text="toastMessage"></span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA APLIKASI & DATA BERITA CONTOH (ALPINE.JS)                      -->
+    <!-- ===================================================================== -->
+    <script>
+        function newsPortal() {
+            return {
+                darkMode: false,
+                mobileMenuOpen: false,
+                selectedCategory: 'Semua',
+                searchQuery: '',
+                visibleCount: 6,
+                activeArticle: null,
+                showScrollTop: false,
+                toastMessage: '',
+                currentDate: '',
+
+                // Struktur Menu & Submenu Sesuai Spesifikasi
+                navMenus: [
+                    { name: 'Berita', sub: ['Internasional', 'Nasional'] },
+                    { name: 'Pemerintahan', sub: null },
+                    { name: 'Politik', sub: null },
+                    { name: 'Hukum & Kriminal', sub: null },
+                    { name: 'Kesehatan', sub: null },
+                    { name: 'Kriminal', sub: null },
+                    { name: 'Madura', sub: ['Bangkalan', 'Pamekasan', 'Sampang', 'Sumenep'] },
+                    { name: 'Pariwisata', sub: null },
+                    { name: 'Pendidikan', sub: null },
+                    { name: 'Peristiwa', sub: null },
+                    { name: 'Lainnya', sub: ['Kuliner', 'Olahraga', 'Opini'] }
+                ],
+
+                // Array Data Berita Contoh Netral (Pembangunan, Wisata, Pendidikan, Kuliner Jatim)
+                articles: [
+                    {
+                        id: 1,
+                        title: 'Revitalisasi Kawasan Pesisir Bangkalan Dorong Pertumbuhan Sentra Kuliner Bahari',
+                        category: 'Madura',
+                        subCategory: 'Bangkalan',
+                        author: 'Tim Redaksi Jatim',
+                        date: 'Kamis, 26 November 2026',
+                        timeAgo: '35 menit lalu',
+                        readTime: '3 menit baca',
+                        popularRank: 1,
+                        image: 'https://picsum.photos/seed/jatim1/900/550',
+                        caption: 'Penataan jalur pedestrian dan lapak kuliner pesisir di wilayah Bangkalan.',
+                        excerpt: 'Penataan kawasan pesisir di Kabupaten Bangkalan menghadirkan ruang publik baru yang tertata rapi sekaligus membuka peluang usaha bagi pelaku UMKM kuliner laut.',
+                        content: [
+                            'BANGKALAN — Penataan kawasan pesisir di wilayah barat Pulau Madura mulai menunjukkan dampak positif bagi aktivitas ekonomi warga sekitar. Jalur pejalan kaki yang lebih lebar serta area kuliner terpadu kini menjadi titik kumpul baru masyarakat pada sore hingga malam hari.',
+                            'Program penataan lingkungan ini difokuskan pada kebersihan area pantai, pencahayaan taman, serta penyediaan stan yang seragam bagi pedagang makanan tradisional khas pesisir.',
+                            'Sejumlah pelaku usaha mikro menyambut baik hadirnya fasilitas tersebut karena pengunjung merasa lebih nyaman saat menikmati sajian hasil laut segar bersama keluarga.'
+                        ]
+                    },
+                    {
+                        id: 2,
+                        title: 'Digitalisasi Layanan Publik Desa di Jawa Timur Permudah Administrasi Warga Pedesaan',
+                        category: 'Pemerintahan',
+                        subCategory: null,
+                        author: 'Biro Surabaya',
+                        date: 'Kamis, 26 November 2026',
+                        timeAgo: '1 jam lalu',
+                        readTime: '4 menit baca',
+                        popularRank: 2,
+                        image: 'https://picsum.photos/seed/jatim2/900/550',
+                        caption: 'Pelayanan administrasi berbasis digital di balai desa wilayah Jawa Timur.',
+                        excerpt: 'Penerapan sistem pelayanan terpadu berbasis digital di tingkat desa mempercepat proses pengurusan surat keterangan warga tanpa antrean panjang.',
+                        content: [
+                            'SURABAYA — Transformasi layanan administrasi berbasis digital terus diperluas ke berbagai desa di Jawa Timur. Melalui anjungan pelayanan mandiri di balai desa, masyarakat kini dapat mengurus dokumen kependudukan dan surat keterangan usaha dalam hitungan menit.',
+                            'Perangkat desa juga mendapatkan pendampingan berkala agar pengelolaan arsip digital berjalan tertib, transparan, dan mudah diakses oleh warga dari berbagai kelompok usia.',
+                            'Langkah ini diharapkan mampu meningkatkan efisiensi birokrasi tingkat dasar sekaligus mendukung keterbukaan informasi pembangunan desa.'
+                        ]
+                    },
+                    {
+                        id: 3,
+                        title: 'Pesona Wisata Alam Bukit Kapur dan Taman Edukasi Geopark Tarik Wisatawan Akhir Pekan',
+                        category: 'Pariwisata',
+                        subCategory: null,
+                        author: 'Koresponden Wisata',
+                        date: 'Kamis, 26 November 2026',
+                        timeAgo: '2 jam lalu',
+                        readTime: '3 menit baca',
+                        popularRank: 3,
+                        image: 'https://picsum.photos/seed/jatim3/900/550',
+                        caption: 'Panorama perbukitan kapur yang dikelola sebagai destinasi wisata edukasi.',
+                        excerpt: 'Destinasi wisata berbasis edukasi geologi di kawasan perbukitan kapur Jawa Timur mencatat peningkatan kunjungan wisatawan keluarga dan pelajar.',
+                        content: [
+                            'JAWA TIMUR — Wisata berbasis edukasi alam semakin diminati masyarakat selama libur akhir pekan. Kawasan perbukitan kapur yang dilengkapi papan informasi geologi dan jalur trekking aman kini ramai dikunjungi rombongan pelajar maupun wisatawan keluarga.',
+                            'Kelompok sadar wisata setempat turut menyediakan pemandu lokal yang menjelaskan sejarah pembentukan batuan alam serta upaya pelestarian lingkungan di sekitar kawasan.',
+                            'Selain menikmati pemandangan dari gardu pandang, pengunjung juga dapat membeli kerajinan tangan dan oleh-oleh olahan warga sekitar.'
+                        ]
+                    },
+                    {
+                        id: 4,
+                        title: 'Sekolah Vokasi di Malang Raya Kembangkan Laboratorium Energi Terbarukan untuk Siswa',
+                        category: 'Pendidikan',
+                        subCategory: null,
+                        author: 'Desk Pendidikan',
+                        date: 'Kamis, 26 November 2026',
+                        timeAgo: '3 jam lalu',
+                        readTime: '4 menit baca',
+                        popularRank: 4,
+                        image: 'https://picsum.photos/seed/jatim4/900/550',
+                        caption: 'Praktik perakitan panel surya skala laboratorium oleh siswa kejuruan.',
+                        excerpt: 'Fasilitas praktik panel surya dan mikrohidro disiapkan untuk membekali lulusan sekolah kejuruan dengan keterampilan teknis ramah lingkungan.',
+                        content: [
+                            'MALANG — Sejumlah sekolah menengah kejuruan di kawasan Malang Raya mulai mengoperasikan laboratorium praktik energi terbarukan. Fasilitas ini mencakup perangkat simulasi pembangkit listrik tenaga surya dan sistem penyimpanan daya.',
+                            'Melalui pembelajaran berbasis proyek, para siswa dilatih merancang instalasi kelistrikan hemat energi yang dapat diterapkan pada skala rumah tangga maupun fasilitas umum.',
+                            'Kurikulum terapan ini disusun bersama praktisi industri agar kompetensi lulusan selaras dengan kebutuhan teknologi masa depan.'
+                        ]
+                    },
+                    {
+                        id: 5,
+                        title: 'Festival Kuliner Tradisional Pamekasan Angkat Ragam Olahan Jagung dan Rempah Lokal',
+                        category: 'Lainnya',
+                        subCategory: 'Kuliner',
+                        author: 'Kontributor Madura',
+                        date: 'Rabu, 25 November 2026',
+                        timeAgo: '4 jam lalu',
+                        readTime: '3 menit baca',
+                        popularRank: 5,
+                        image: 'https://picsum.photos/seed/jatim5/900/550',
+                        caption: 'Sajian kuliner tradisional berbasis pangan lokal dalam festival budaya daerah.',
+                        excerpt: 'Puluhan stan kuliner menampilkan kreasi hidangan tradisional berbahan dasar jagung, singkong, dan rempah khas Pulau Garam.',
+                        content: [
+                            'PAMEKASAN — Kekayaan kuliner tradisional Madura kembali diperkenalkan melalui gelaran festival pangan lokal di pusat kota Pamekasan. Acara ini menghadirkan puluhan pelaku usaha kuliner yang menyajikan aneka olahan nasi jagung, kue tradisional, serta minuman rempah.',
+                            'Pengunjung tidak hanya dapat mencicipi beragam hidangan, tetapi juga menyaksikan demonstrasi memasak resep warisan keluarga yang tetap dipertahankan keasliannya.',
+                            'Kegiatan ini menjadi ajang promosi bagi produk kemasan UMKM agar mampu menembus pasar oleh-oleh regional di Jawa Timur.'
+                        ]
+                    },
+                    {
+                        id: 6,
+                        title: 'Penguatan Posyandu Remaja dan Lansia di Sumenep Tingkatkan Kesadaran Pola Hidup Sehat',
+                        category: 'Kesehatan',
+                        subCategory: null,
+                        author: 'Desk Kesehatan',
+                        date: 'Rabu, 25 November 2026',
+                        timeAgo: '5 jam lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim6/900/550',
+                        caption: 'Kegiatan pemeriksaan kesehatan rutin dan edukasi gizi masyarakat.',
+                        excerpt: 'Kader kesehatan desa bersama tenaga medis puskesmas rutin menggelar pemeriksaan tekanan darah dan edukasi gizi seimbang bagi warga.',
+                        content: [
+                            'SUMENEP — Layanan kesehatan berbasis komunitas di tingkat dusun terus diperkuat melalui kegiatan posyandu terintegrasi. Warga mendapatkan layanan pemeriksaan tekanan darah, konsultasi gizi, serta senam kebugaran bersama setiap pekan.',
+                            'Pendekatan jemput bola ini membantu masyarakat mendeteksi kondisi kesehatan sejak dini tanpa harus menempuh perjalanan jauh ke pusat kecamatan.',
+                            'Antusiasme warga terlihat dari meningkatnya partisipasi keluarga dalam setiap jadwal penyuluhan pola hidup bersih dan sehat.'
+                        ]
+                    },
+                    {
+                        id: 7,
+                        title: 'Pengembangan Sentra Garam Rakyat Sampang Terapkan Teknologi Geomembran Ramah Lingkungan',
+                        category: 'Madura',
+                        subCategory: 'Sampang',
+                        author: 'Kontributor Madura',
+                        date: 'Rabu, 25 November 2026',
+                        timeAgo: '6 jam lalu',
+                        readTime: '4 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim7/900/550',
+                        caption: 'Hamparan tambak garam rakyat yang menggunakan lapisan geomembran.',
+                        excerpt: 'Penggunaan alas geomembran pada lahan tambak membantu petani menghasilkan kristal garam yang lebih bersih dengan waktu panen lebih efisien.',
+                        content: [
+                            'SAMPANG — Petani garam di pesisir selatan Kabupaten Sampang terus mengadopsi teknologi geomembran untuk meningkatkan mutu hasil panen. Metode ini membuat kristal garam tidak bercampur dengan tanah dasar tambak sehingga warnanya lebih putih bersih.',
+                            'Selain meningkatkan kualitas produksi, tata kelola saluran air laut yang lebih teratur juga mempermudah proses kristalisasi saat musim kemarau.',
+                            'Kelompok tani garam setempat berharap pendampingan pascapanen dan pengemasan terus berlanjut guna menambah nilai jual produk.'
+                        ]
+                    },
+                    {
+                        id: 8,
+                        title: 'Perbaikan Drainase dan Ruang Terbuka Hijau Perkotaan di Sidoarjo Rampung Sesuai Target',
+                        category: 'Pemerintahan',
+                        subCategory: null,
+                        author: 'Biro Sidoarjo',
+                        date: 'Selasa, 24 November 2026',
+                        timeAgo: '8 jam lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim8/900/550',
+                        caption: 'Taman kota yang dilengkapi jalur lari dan sistem resapan air.',
+                        excerpt: 'Penataan saluran air yang terintegrasi dengan taman kota berfungsi ganda sebagai area resapan sekaligus sarana olahraga warga.',
+                        content: [
+                            'SIDOARJO — Upaya peningkatan kualitas infrastruktur perkotaan di Sidoarjo diwujudkan melalui perampungan saluran drainase terpadu dan ruang terbuka hijau. Taman kota baru tersebut dilengkapi sumur resapan, jalur lari, serta area bermain ramah anak.',
+                            'Keberadaan ruang hijau di tengah kawasan permukiman diharapkan mampu menjaga kelancaran aliran air saat curah hujan tinggi sekaligus memperindah tata kota.',
+                            'Warga diimbau untuk bersama-sama menjaga kebersihan taman dan tidak membuang sampah ke saluran air.'
+                        ]
+                    },
+                    {
+                        id: 9,
+                        title: 'Jalur Wisata Agrowisata Petik Jeruk dan Kopi Lereng Gunung Jadi Favorit Keluarga',
+                        category: 'Pariwisata',
+                        subCategory: null,
+                        author: 'Koresponden Wisata',
+                        date: 'Selasa, 24 November 2026',
+                        timeAgo: '10 jam lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim9/900/550',
+                        caption: 'Kebun agrowisata di kawasan dataran tinggi Jawa Timur.',
+                        excerpt: 'Wisatawan dapat memetik buah langsung dari pohon sekaligus belajar proses pengolahan biji kopi pascapanen bersama petani lokal.',
+                        content: [
+                            'JEMBER — Konsep agrowisata yang memadukan pertanian dan rekreasi keluarga semakin berkembang di kawasan lereng pegunungan Jawa Timur. Pengunjung diajak berkeliling kebun jeruk serta melihat langsung proses sangrai kopi tradisional.',
+                            'Paket wisata edukasi ini dirancang ramah bagi anak-anak maupun wisatawan dewasa yang ingin menikmati udara sejuk pedesaan.',
+                            'Sinergi antara pengelola wisata dan petani kebun terbukti memberikan tambahan pendapatan langsung bagi masyarakat desa.'
+                        ]
+                    },
+                    {
+                        id: 10,
+                        title: 'Festival Perahu Hias Pesisir Utara Jawa Timur Meriahkan Tradisi Syukuran Nelayan',
+                        category: 'Peristiwa',
+                        subCategory: null,
+                        author: 'Tim Liputan Daerah',
+                        date: 'Senin, 23 November 2026',
+                        timeAgo: '1 hari lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim10/900/550',
+                        caption: 'Deretan perahu nelayan berhias warna-warni di dermaga pesisir.',
+                        excerpt: 'Ratusan perahu nelayan dihias dengan ornamen tradisional sebagai wujud rasa syukur atas hasil tangkapan laut dan keselamatan melaut.',
+                        content: [
+                            'LAMONGAN — Suasana meriah menyelimuti kawasan pelabuhan perikanan saat digelarnya festival perahu hias tahunan. Puluhan kelompok nelayan menampilkan kreativitas menghias perahu dengan ornamen khas pesisir.',
+                            'Acara tradisi budaya bahari ini turut diisi dengan doa bersama, bazar produk olahan ikan, serta pertunjukan seni musik daerah.',
+                            'Masyarakat dari berbagai kecamatan memadati area dermaga sejak pagi hari untuk menyaksikan parade perahu di perairan pesisir.'
+                        ]
+                    },
+                    {
+                        id: 11,
+                        title: 'Kolaborasi Lintas Daerah Perkuat Konektivitas Transportasi Umum Kawasan Gerbangkertosusila',
+                        category: 'Berita',
+                        subCategory: 'Nasional',
+                        author: 'Redaksi Utama',
+                        date: 'Senin, 23 November 2026',
+                        timeAgo: '1 hari lalu',
+                        readTime: '4 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim11/900/550',
+                        caption: 'Halte integrasi angkutan umum perkotaan di Jawa Timur.',
+                        excerpt: 'Integrasi jadwal dan titik transit angkutan massal mempermudah mobilitas pekerja dan mahasiswa antarwilayah penyangga Surabaya.',
+                        content: [
+                            'SURABAYA — Pengembangan sistem transportasi publik terintegrasi di kawasan aglomerasi Jawa Timur terus dimatangkan. Penambahan titik halte penghubung memudahkan penumpang berpindah moda secara lebih terjadwal.',
+                            'Sistem pembayaran nontunai yang seragam juga diterapkan guna mempercepat proses naik-turun penumpang pada jam sibuk pagi dan sore hari.',
+                            'Konektivitas yang andal diharapkan mendorong masyarakat beralih ke angkutan umum yang lebih aman dan hemat biaya.'
+                        ]
+                    },
+                    {
+                        id: 12,
+                        title: 'Turnamen Bulu Tangkis Pelajar Se-Jawa Timur Jaring Bibit Atlet Muda Berbakat',
+                        category: 'Lainnya',
+                        subCategory: 'Olahraga',
+                        author: 'Desk Olahraga',
+                        date: 'Minggu, 22 November 2026',
+                        timeAgo: '2 hari lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim12/900/550',
+                        caption: 'Pertandingan kejuaraan bulu tangkis tingkat pelajar di gedung olahraga.',
+                        excerpt: 'Ratusan atlet muda dari berbagai kabupaten dan kota berkompetisi sportif dalam kejuaraan pembinaan usia dini tingkat provinsi.',
+                        content: [
+                            'GRESIK — Gedung olahraga daerah dipadati pendukung dalam gelaran kejuaraan bulu tangkis antarpelajar tingkat Jawa Timur. Ajang ini mempertandingkan kategori tunggal dan ganda untuk kelompok umur pemula hingga remaja.',
+                            'Panitia penyelenggara menekankan pentingnya sportivitas serta pembinaan berkelanjutan bagi para juara agar siap mengikuti kejuaraan tingkat nasional.',
+                            'Kegiatan olahraga pelajar seperti ini menjadi sarana positif dalam menumbuhkan semangat berprestasi di kalangan generasi muda.'
+                        ]
+                    },
+                    {
+                        id: 13,
+                        title: 'Desa Wisata Batik Tulis Sumenep Gelar Pelatihan Pewarnaan Alami bagi Perajin Muda',
+                        category: 'Madura',
+                        subCategory: 'Sumenep',
+                        author: 'Kontributor Madura',
+                        date: 'Minggu, 22 November 2026',
+                        timeAgo: '2 hari lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim13/900/550',
+                        caption: 'Proses pembuatan batik tulis khas Madura dengan pewarna alami.',
+                        excerpt: 'Generasi muda desa batik dilatih mengolah ekstrak daun dan kulit kayu sebagai pewarna alami yang ramah lingkungan dan bernilai seni tinggi.',
+                        content: [
+                            'SUMENEP — Pelestarian warisan batik tulis khas Madura terus dilakukan melalui regenerasi perajin muda di Kabupaten Sumenep. Dalam lokakarya selama tiga hari, peserta mempelajari teknik pencantingan motif klasik hingga penggunaan pewarna alam.',
+                            'Pemanfaatan bahan pewarna dari tumbuhan lokal tidak hanya ramah terhadap lingkungan perairan desa, tetapi juga menghasilkan karakter warna lembut yang diminati pasar kriya.',
+                            'Galeri desa wisata setempat juga membuka kelas singkat membatik bagi wisatawan yang berkunjung.'
+                        ]
+                    },
+                    {
+                        id: 14,
+                        title: 'Pameran Arsip Sejarah dan Pembangunan Daerah Jawa Timur Dibuka untuk Umum',
+                        category: 'Pemerintahan',
+                        subCategory: null,
+                        author: 'Biro Surabaya',
+                        date: 'Sabtu, 21 November 2026',
+                        timeAgo: '3 hari lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim14/900/550',
+                        caption: 'Pengunjung mengamati dokumentasi foto sejarah pembangunan Jawa Timur.',
+                        excerpt: 'Koleksi foto dokumentasi, peta lama, dan catatan perkembangan infrastruktur Jawa Timur dipamerkan sebagai sarana literasi sejarah.',
+                        content: [
+                            'SURABAYA — Masyarakat umum dan pelajar dapat menyaksikan perjalanan perkembangan wilayah Jawa Timur melalui pameran arsip dan dokumentasi visual yang digelar selama sepekan.',
+                            'Pameran ini menampilkan beragam foto bersejarah pembangunan jembatan, jalur kereta api, hingga tata ruang kota dari masa ke masa.',
+                            'Penyelenggara berharap pameran ini menumbuhkan kecintaan generasi muda terhadap sejarah daerah serta pentingnya menjaga arsip publik.'
+                        ]
+                    },
+                    {
+                        id: 15,
+                        title: 'Pesona Telaga Sarangan dan Jalur Wisata Pegunungan Lawu Bersolek Sambut Libur Akhir Tahun',
+                        category: 'Pariwisata',
+                        subCategory: null,
+                        author: 'Koresponden Wisata',
+                        date: 'Sabtu, 21 November 2026',
+                        timeAgo: '3 hari lalu',
+                        readTime: '3 menit baca',
+                        popularRank: null,
+                        image: 'https://picsum.photos/seed/jatim15/900/550',
+                        caption: 'Suasana sejuk kawasan wisata danau pegunungan di Jawa Timur.',
+                        excerpt: 'Pengelola kawasan wisata pegunungan melakukan pengecekan fasilitas keamanan, area parkir, dan kenyamanan jalur pejalan kaki.',
+                        content: [
+                            'MAGETAN — Menjelang musim liburan akhir tahun, pengelola destinasi wisata alam di kawasan lereng Gunung Lawu melakukan pembenahan sejumlah fasilitas pengunjung. Penataan meliputi perbaikan pagar pembatas tepi telaga, papan petunjuk arah, serta pos informasi wisata.',
+                            'Pelaku usaha kuliner dan penginapan lokal juga menyiapkan paket layanan ramah keluarga dengan standar kebersihan yang terjaga.',
+                            'Wisatawan diimbau untuk tetap memperhatikan kondisi cuaca pegunungan dan mematuhi rambu keselamatan selama berwisata.'
+                        ]
+                    }
+                ],
+
+                // Inisialisasi Tanggal & Tema
+                initApp() {
+                    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                    this.currentDate = new Date().toLocaleDateString('id-ID', options);
+
+                    // Cek preferensi dark mode tersimpan
+                    if (localStorage.getItem('wecare_dark') === 'true') {
+                        this.darkMode = true;
+                        document.documentElement.classList.add('dark');
+                    }
+
+                    // Listener tombol kembali ke atas
+                    window.addEventListener('scroll', () => {
+                        this.showScrollTop = window.scrollY > 450;
+                    });
+                },
+
+                toggleDarkMode() {
+                    this.darkMode = !this.darkMode;
+                    if (this.darkMode) {
+                        document.documentElement.classList.add('dark');
+                        localStorage.setItem('wecare_dark', 'true');
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                        localStorage.setItem('wecare_dark', 'false');
+                    }
+                },
+
+                // Headline Hero
+                get heroMain() {
+                    return this.articles[0];
+                },
+                get heroSecondary() {
+                    return this.articles.slice(1, 4);
+                },
+
+                // Berita Terpopuler (1-5)
+                get popularArticles() {
+                    return this.articles.filter(a => a.popularRank !== null).sort((a, b) => a.popularRank - b.popularRank);
+                },
+
+                // Filter Berita berdasarkan Kategori / Subkategori & Pencarian
+                get filteredArticles() {
+                    return this.articles.filter(article => {
+                        const matchCategory = this.selectedCategory === 'Semua' ||
+                            article.category.toLowerCase() === this.selectedCategory.toLowerCase() ||
+                            (article.subCategory && article.subCategory.toLowerCase() === this.selectedCategory.toLowerCase());
+
+                        const q = this.searchQuery.trim().toLowerCase();
+                        const matchSearch = q === '' ||
+                            article.title.toLowerCase().includes(q) ||
+                            article.excerpt.toLowerCase().includes(q) ||
+                            article.category.toLowerCase().includes(q) ||
+                            (article.subCategory && article.subCategory.toLowerCase().includes(q));
+
+                        return matchCategory && matchSearch;
+                    });
+                },
+
+                // Artikel yang tampil sesuai tombol Muat Lebih Banyak
+                get visibleArticles() {
+                    return this.filteredArticles.slice(0, this.visibleCount);
+                },
+
+                // Artikel Terkait di Halaman Detail
+                get relatedArticles() {
+                    if (!this.activeArticle) return [];
+                    const sameCat = this.articles.filter(a => a.id !== this.activeArticle.id && a.category === this.activeArticle.category);
+                    const others = this.articles.filter(a => a.id !== this.activeArticle.id && a.category !== this.activeArticle.category);
+                    return [...sameCat, ...others].slice(0, 3);
+                },
+
+                // Ambil artikel untuk Section Grid Kategori (Madura, Pemerintahan, Pariwisata)
+                getCategoryArticles(catName, limit = 3) {
+                    return this.articles.filter(a => a.category === catName).slice(0, limit);
+                },
+
+                // Aksi Navigasi & Interaksi
+                filterByCategory(category) {
+                    this.activeArticle = null;
+                    this.selectedCategory = category;
+                    this.visibleCount = 6;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+
+                handleSearch() {
+                    if (this.activeArticle) {
+                        this.activeArticle = null;
+                    }
+                    this.visibleCount = 6;
+                },
+
+                resetView() {
+                    this.activeArticle = null;
+                    this.selectedCategory = 'Semua';
+                    this.searchQuery = '';
+                    this.visibleCount = 6;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+
+                loadMore() {
+                    this.visibleCount += 4;
+                },
+
+                openArticle(article) {
+                    this.activeArticle = article;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+
+                shareArticle(platform) {
+                    this.showToast(`Membagikan "${this.activeArticle.title.slice(0, 35)}..." ke ${platform}`);
+                },
+
+                copyArticleLink() {
+                    const dummyInput = document.createElement('input');
+                    dummyInput.value = window.location.href;
+                    document.body.appendChild(dummyInput);
+                    dummyInput.select();
+                    try {
+                        document.execCommand('copy');
+                        this.showToast('Tautan artikel berhasil disalin!');
+                    } catch (err) {
+                        this.showToast('Tautan siap dibagikan');
+                    }
+                    document.body.removeChild(dummyInput);
+                },
+
+                showToast(msg) {
+                    this.toastMessage = msg;
+                    setTimeout(() => {
+                        this.toastMessage = '';
+                    }, 3000);
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

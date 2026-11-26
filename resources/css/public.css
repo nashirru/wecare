@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Merriweather', ui-serif, Georgia, serif;
+
+    --color-brand-red: #C81E1E;
+    --color-brand-redDark: #9B1C1C;
+    --color-brand-navy: #0F172A;
+    --color-brand-gold: #D97706;
+    --color-brand-surface: #F8FAFC;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-border: var(--border);
+    --color-ring: var(--ring);
+    --color-destructive: var(--destructive);
+    --radius-lg: var(--radius);
+}
+
+:root {
+    --background: #F8FAFC;
+    --foreground: #0F172A;
+    --card: #FFFFFF;
+    --card-foreground: #0F172A;
+    --primary: #C81E1E;
+    --primary-foreground: #FFFFFF;
+    --muted: #F1F5F9;
+    --muted-foreground: #64748B;
+    --accent: #D97706;
+    --border: #E2E8F0;
+    --ring: #C81E1E;
+    --destructive: #DC2626;
+    --radius: 0.75rem;
+}
+
+.dark {
+    --background: #020617;
+    --foreground: #F1F5F9;
+    --card: #0F172A;
+    --card-foreground: #F1F5F9;
+    --primary: #C81E1E;
+    --primary-foreground: #FFFFFF;
+    --muted: #1E293B;
+    --muted-foreground: #94A3B8;
+    --accent: #F59E0B;
+    --border: #1E293B;
+    --ring: #C81E1E;
+    --destructive: #EF4444;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
