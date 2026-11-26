@@ -22,13 +22,16 @@ use App\Policies\RedirectPolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\TagPolicy;
 use App\Policies\UserPolicy;
+use App\Services\PublicPortalService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,6 +44,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configurePolicies();
+
+        View::composer('errors::404', function (\Illuminate\View\View $view): void {
+            try {
+                $view->with(app(PublicPortalService::class)->sharedLayoutData());
+            } catch (Throwable) {
+                // Keep 404 resilient even if database tables are unavailable.
+            }
+        });
     }
 
     protected function configureDefaults(): void

@@ -12,7 +12,7 @@ class SettingSeeder extends Seeder
         $defaults = [
             'site_name' => 'Wecare Jatim',
             'site_tagline' => 'Inspirasi Jawa Timur',
-            'site_logo' => '/images/logo-wecare.png',
+            'site_logo' => '/images/logo-wecare.svg',
             'contact_address' => 'Kompleks Grand Smith, RT.01/RW.02, Blandungan, Mertajasah, Kec. Bangkalan, Kabupaten Bangkalan, Jawa Timur 69119',
             'contact_phone' => '0877-7041-7721',
             'contact_email' => 'wecare.jatim@gmail.com',

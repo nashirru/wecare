@@ -12,7 +12,7 @@ class PageSeeder extends Seeder
         $pages = [
             [
                 'title' => 'Redaksi',
-                'slug' => 'redaksi',
+                'slug' => 'susunan-redaksi',
                 'body' => '<h2>Susunan Redaksi Wecare Jatim</h2><p>Wecare Jatim hadir sebagai portal berita independen dengan semangat <em>Inspirasi Jawa Timur</em>. Redaksi kami berkomitmen menyajikan informasi yang akurat, berimbang, dan terverifikasi sesuai Kode Etik Jurnalistik.</p><p><strong>Alamat Redaksi:</strong> Kompleks Grand Smith, RT.01/RW.02, Blandungan, Mertajasah, Kec. Bangkalan, Kabupaten Bangkalan, Jawa Timur 69119.</p><p><strong>Kontak Redaksi:</strong> wecare.jatim@gmail.com | WhatsApp: 0877-7041-7721.</p>',
             ],
             [

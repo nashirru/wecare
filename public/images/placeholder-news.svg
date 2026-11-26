@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Ilustrasi Berita Wecare Jatim">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="980" cy="140" r="180" fill="#C81E1E" opacity="0.16"/>
+  <circle cx="220" cy="540" r="220" fill="#D97706" opacity="0.12"/>
+  <rect x="520" y="245" width="160" height="110" rx="16" fill="#C81E1E"/>
+  <path d="M555 275l16 52h11l10-32 10 32h11l16-52h-13l-9 32-9-32h-12l-9 32-9-32h-13z" fill="#FFFFFF"/>
+  <text x="600" y="405" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-weight="800" font-size="30" fill="#F8FAFC" letter-spacing="2">WECARE JATIM</text>
+  <text x="600" y="440" text-anchor="middle" font-family="Merriweather, Georgia, serif" font-style="italic" font-size="18" fill="#CBD5E1">Inspirasi Jawa Timur</text>
+</svg>
+
