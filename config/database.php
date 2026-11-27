@@ -44,6 +44,28 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        /*
+        |----------------------------------------------------------------------
+        | Koneksi baca-saja untuk dump WordPress lama (perintah wp:import).
+        | Diisi lewat WP_DB_* di .env; jangan diarahkan ke database utama.
+        |----------------------------------------------------------------------
+        */
+
+        'wordpress' => [
+            'driver' => env('WP_DB_CONNECTION', 'mariadb'),
+            'host' => env('WP_DB_HOST', '127.0.0.1'),
+            'port' => env('WP_DB_PORT', '3306'),
+            'database' => env('WP_DB_DATABASE', 'wordpress'),
+            'username' => env('WP_DB_USERNAME', 'root'),
+            'password' => env('WP_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => env('WP_DB_PREFIX', 'wp_'),
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
