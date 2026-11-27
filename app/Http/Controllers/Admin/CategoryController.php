@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CategoryIndexRequest;
 use App\Http\Requests\Admin\CategoryStoreRequest;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class CategoryController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function __construct(private readonly SlugService $slugs) {}
 
     public function index(CategoryIndexRequest $request): Response
@@ -48,6 +51,7 @@ class CategoryController extends Controller
 
     public function store(CategoryStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $name = $request->string('name')->toString();
 
         $slug = $request->filled('slug')
@@ -86,6 +90,7 @@ class CategoryController extends Controller
 
     public function update(CategoryUpdateRequest $request, Category $category): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $name = $request->string('name')->toString();
 
         $slug = $request->filled('slug')
@@ -110,6 +115,7 @@ class CategoryController extends Controller
 
     public function destroy(Request $request, Category $category): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $category);
 
         if ($category->posts()->exists()) {

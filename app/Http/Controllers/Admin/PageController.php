@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PageIndexRequest;
 use App\Http\Requests\Admin\PageStoreRequest;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class PageController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function __construct(
         private readonly ContentSanitizerService $sanitizer,
         private readonly SlugService $slugs,
@@ -50,6 +53,7 @@ class PageController extends Controller
 
     public function store(PageStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $title = $request->string('title')->toString();
 
         $slug = $request->filled('slug')
@@ -84,6 +88,7 @@ class PageController extends Controller
 
     public function update(PageUpdateRequest $request, Page $page): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $title = $request->string('title')->toString();
 
         $slug = $request->filled('slug')
@@ -105,6 +110,7 @@ class PageController extends Controller
 
     public function destroy(Request $request, Page $page): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $page);
 
         ActivityLog::record($this->userId(), 'halaman.hapus', $page->title, $request->ip());

@@ -114,10 +114,13 @@
                 <figure class="mb-6">
                     <div class="aspect-video w-full overflow-hidden rounded-xl bg-slate-200 dark:bg-slate-800">
                         <img src="{{ $post->featuredMedia->url }}"
+                             srcset="{{ $post->featuredMedia->srcset() }}"
+                             sizes="(max-width: 768px) 100vw, 800px"
                              alt="{{ $post->featuredMedia->alt }}"
                              width="{{ $post->featuredMedia->width ?? 1200 }}"
                              height="{{ $post->featuredMedia->height ?? 675 }}"
                              fetchpriority="high"
+                             decoding="async"
                              class="w-full h-full object-cover">
                     </div>
                     @if($post->image_caption)
@@ -166,10 +169,13 @@
                                 <a href="{{ route('content.show', $rel->slug) }}" class="block h-full">
                                     <div class="aspect-[16/10] bg-slate-200 dark:bg-slate-800 overflow-hidden">
                                         <img src="{{ $rel->featuredMedia?->url ?? '/images/placeholder-news.svg' }}"
+                                             srcset="{{ $rel->featuredMedia?->srcset() ?? '' }}"
+                                             sizes="(max-width: 640px) 100vw, 33vw"
                                              alt="{{ $rel->featuredMedia?->alt ?? $rel->title }}"
                                              width="400"
                                              height="250"
                                              loading="lazy"
+                                             decoding="async"
                                              class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                                     </div>
                                     <div class="p-3">

@@ -2,6 +2,7 @@
 
 use App\Enums\PostStatus;
 use App\Models\Post;
+use App\Services\PublicCacheService;
 use App\Services\ViewCounterService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -18,11 +19,15 @@ Schedule::call(fn () => app(ViewCounterService::class)->flush())
     ->onOneServer();
 
 Schedule::call(static function (): void {
-    Post::query()
+    $published = Post::query()
         ->where('status', PostStatus::Scheduled)
         ->whereNotNull('published_at')
         ->where('published_at', '<=', now())
         ->update(['status' => PostStatus::Published]);
+
+    if ($published > 0) {
+        app(PublicCacheService::class)->invalidate();
+    }
 })
     ->name('articles:publish-scheduled')
     ->everyMinute()

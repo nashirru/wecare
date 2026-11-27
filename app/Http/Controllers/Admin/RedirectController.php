@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RedirectIndexRequest;
 use App\Http\Requests\Admin\RedirectStoreRequest;
@@ -16,6 +17,8 @@ use Inertia\Response;
 
 class RedirectController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function index(RedirectIndexRequest $request): Response
     {
         $user = $request->user();
@@ -49,6 +52,7 @@ class RedirectController extends Controller
 
     public function store(RedirectStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $fromPath = $request->string('from_path')->toString();
 
         Redirect::create([
@@ -79,6 +83,7 @@ class RedirectController extends Controller
 
     public function update(RedirectUpdateRequest $request, Redirect $redirect): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $fromPath = $request->string('from_path')->toString();
 
         $redirect->update([
@@ -95,6 +100,7 @@ class RedirectController extends Controller
 
     public function destroy(Request $request, Redirect $redirect): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $redirect);
 
         ActivityLog::record($this->userId(), 'redirect.hapus', $redirect->from_path, $request->ip());

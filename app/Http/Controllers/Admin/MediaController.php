@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\MediaIndexRequest;
 use App\Http\Requests\Admin\MediaStoreRequest;
@@ -21,6 +22,8 @@ use Inertia\Response;
 
 class MediaController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function __construct(private readonly ImageUploadService $images) {}
 
     public function index(MediaIndexRequest $request): Response
@@ -53,6 +56,7 @@ class MediaController extends Controller
 
     public function store(MediaStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $file = $request->file('file');
 
         if (! $file instanceof UploadedFile) {
@@ -69,6 +73,7 @@ class MediaController extends Controller
             'size' => $uploaded['size'],
             'width' => $uploaded['width'],
             'height' => $uploaded['height'],
+            'variants' => $uploaded['variants'],
             'uploaded_by' => $this->userId(),
         ]);
 
@@ -80,6 +85,7 @@ class MediaController extends Controller
 
     public function update(MediaUpdateRequest $request, Media $media): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $alt = $request->string('alt')->toString();
 
         $media->update(['alt' => $alt]);
@@ -92,6 +98,7 @@ class MediaController extends Controller
 
     public function destroy(Request $request, Media $media): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $media);
 
         ActivityLog::record($this->userId(), 'media.hapus', $media->alt, $request->ip());

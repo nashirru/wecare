@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SettingIndexRequest;
 use App\Http\Requests\Admin\SettingUpdateRequest;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class SettingController extends Controller
 {
+    use InvalidatesPublicCache;
+
     /** @var list<string> */
     private const KEYS = [
         'site_name',
@@ -52,6 +55,7 @@ class SettingController extends Controller
 
     public function update(SettingUpdateRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         foreach ($request->validated() as $key => $value) {
             Setting::setValue($key, $value === null ? null : $request->string($key)->toString());
         }

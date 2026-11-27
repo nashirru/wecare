@@ -25,6 +25,7 @@
                                 @foreach($heroSlides as $index => $slide)
                                     @php
                                         $slideMediaUrl = $slide->featuredMedia?->url ?? '/images/placeholder-news.svg';
+                                        $slideMediaSrcset = $slide->featuredMedia?->srcset() ?? '';
                                         $slideMediaAlt = $slide->featuredMedia?->alt ?? $slide->title;
                                         $slideCategory = $slide->category?->parent ?? $slide->category;
                                     @endphp
@@ -34,10 +35,13 @@
                                            @click="handleLinkClick($event)"
                                            class="absolute inset-0 z-10 flex flex-col justify-end">
                                             <img src="{{ $slideMediaUrl }}"
+                                                 srcset="{{ $slideMediaSrcset }}"
+                                                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 75vw, 900px"
                                                  alt="{{ $slideMediaAlt }}"
                                                  width="1200"
                                                  height="675"
                                                  @if($index === 0) fetchpriority="high" loading="eager" @else loading="lazy" @endif
+                                                 decoding="async"
                                                  class="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition duration-500">
                                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-transparent"></div>
 
@@ -110,6 +114,7 @@
                         @foreach($heroCompanions as $subHero)
                             @php
                                 $subMediaUrl = $subHero->featuredMedia?->url ?? '/images/placeholder-news.svg';
+                                $subMediaSrcset = $subHero->featuredMedia?->srcset() ?? '';
                                 $subMediaAlt = $subHero->featuredMedia?->alt ?? $subHero->title;
                                 $subCat = $subHero->category?->parent ?? $subHero->category;
                             @endphp
@@ -117,10 +122,13 @@
                                 <a href="{{ route('content.show', $subHero->slug) }}" class="flex gap-3.5 items-center h-full">
                                     <div class="w-28 h-24 sm:w-32 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-slate-800">
                                         <img src="{{ $subMediaUrl }}"
+                                             srcset="{{ $subMediaSrcset }}"
+                                             sizes="(max-width: 640px) 112px, 128px"
                                              alt="{{ $subMediaAlt }}"
                                              width="256"
                                              height="192"
                                              loading="lazy"
+                                             decoding="async"
                                              class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                                     </div>
                                     <div class="flex-1 min-w-0">
@@ -213,6 +221,7 @@
                             @foreach($sectionPosts as $item)
                                 @php
                                     $itemMediaUrl = $item->featuredMedia?->url ?? '/images/placeholder-news.svg';
+                                    $itemMediaSrcset = $item->featuredMedia?->srcset() ?? '';
                                     $itemMediaAlt = $item->featuredMedia?->alt ?? $item->title;
                                     $itemSub = $item->category?->parent ? $item->category : null;
                                 @endphp
@@ -220,10 +229,13 @@
                                     <a href="{{ route('content.show', $item->slug) }}" class="flex flex-col h-full">
                                         <div class="relative aspect-[16/10] rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 mb-3">
                                             <img src="{{ $itemMediaUrl }}"
+                                                 srcset="{{ $itemMediaSrcset }}"
+                                                 sizes="(max-width: 768px) 100vw, 33vw"
                                                  alt="{{ $itemMediaAlt }}"
                                                  width="480"
                                                  height="300"
                                                  loading="lazy"
+                                                 decoding="async"
                                                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                                             @if($itemSub)
                                                 <span class="absolute bottom-2.5 left-2.5 bg-brand-red text-white text-[10px] font-bold px-2.5 py-0.5 rounded">

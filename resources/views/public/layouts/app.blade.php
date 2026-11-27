@@ -4,8 +4,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', ($siteSettings['site_name'] ?? 'Wecare Jatim').' — '.($siteSettings['site_tagline'] ?? 'Inspirasi Jawa Timur'))</title>
-    <meta name="description" content="@yield('meta_description', $siteSettings['default_meta_description'] ?? 'Wecare Jatim — Portal Berita Inspirasi Jawa Timur')">
+    @php
+        $seo = $seo ?? [
+            'title' => ($siteSettings['meta_title'] ?? null) ?: ($siteSettings['site_name'] ?? 'Wecare Jatim'),
+            'description' => ($siteSettings['meta_description'] ?? null) ?: ($siteSettings['site_description'] ?? ''),
+            'canonical' => url()->current(),
+            'robots' => 'index,follow',
+            'type' => 'website',
+            'image' => ($siteLogo ?? null)?->url,
+            'site_name' => $siteSettings['site_name'] ?? 'Wecare Jatim',
+            'twitter_card' => 'summary',
+            'json_ld' => null,
+        ];
+    @endphp
+
+    <title>@yield('title', $seo['title'])</title>
+    <meta name="description" content="@yield('meta_description', $seo['description'])">
+    <meta name="robots" content="@yield('meta_robots', $seo['robots'])">
+    <link rel="canonical" href="{{ $seo['canonical'] }}">
+    <meta property="og:type" content="{{ $seo['type'] }}">
+    <meta property="og:site_name" content="{{ $seo['site_name'] }}">
+    <meta property="og:title" content="{{ $seo['title'] }}">
+    <meta property="og:description" content="{{ $seo['description'] }}">
+    <meta property="og:url" content="{{ $seo['canonical'] }}">
+    @if(! empty($seo['image']))
+        <meta property="og:image" content="{{ $seo['image'] }}">
+    @endif
+    <meta name="twitter:card" content="{{ $seo['twitter_card'] }}">
+    <meta name="twitter:title" content="{{ $seo['title'] }}">
+    <meta name="twitter:description" content="{{ $seo['description'] }}">
+    @if(! empty($seo['image']))
+        <meta name="twitter:image" content="{{ $seo['image'] }}">
+    @endif
+    @if(! empty($seo['json_ld']))
+        <script type="application/ld+json">
+            {!! json_encode($seo['json_ld'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
+        </script>
+    @endif
     @stack('meta')
 
     <script>
@@ -81,7 +116,7 @@
                     </button>
 
                     <a href="{{ route('home') }}" class="flex items-center gap-3 group">
-                        <img src="{{ $siteSettings['site_logo'] ?? '/images/logo-wecare.svg' }}"
+                        <img src="{{ ($siteLogo ?? null)?->url ?? '/images/logo-wecare.svg' }}"
                              alt="Logo {{ $siteSettings['site_name'] ?? 'Wecare Jatim' }}"
                              width="180"
                              height="48"
@@ -128,8 +163,8 @@
                                 </svg>
                             </a>
                         @endif
-                        @if(!empty($siteSettings['social_twitter']))
-                            <a href="{{ $siteSettings['social_twitter'] }}" target="_blank" rel="noopener nofollow" aria-label="Twitter / X Wecare Jatim"
+                        @if(!empty($siteSettings['social_x']))
+                            <a href="{{ $siteSettings['social_x'] }}" target="_blank" rel="noopener nofollow" aria-label="Twitter / X Wecare Jatim"
                                class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-black hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition">
                                 <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -347,7 +382,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-slate-800">
                 <div class="lg:col-span-5 space-y-4">
                     <div class="bg-white inline-block p-2.5 rounded-xl">
-                        <img src="{{ $siteSettings['site_logo'] ?? '/images/logo-wecare.svg' }}"
+                        <img src="{{ ($siteLogo ?? null)?->url ?? '/images/logo-wecare.svg' }}"
                              alt="{{ $siteSettings['site_name'] ?? 'Wecare Jatim' }}"
                              width="160"
                              height="44"
@@ -403,8 +438,8 @@
                                     </svg>
                                 </a>
                             @endif
-                            @if(!empty($siteSettings['social_twitter']))
-                                <a href="{{ $siteSettings['social_twitter'] }}" target="_blank" rel="noopener nofollow" aria-label="Twitter"
+                            @if(!empty($siteSettings['social_x']))
+                                <a href="{{ $siteSettings['social_x'] }}" target="_blank" rel="noopener nofollow" aria-label="Twitter"
                                    class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-black text-white flex items-center justify-center transition">
                                     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -450,6 +485,16 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span x-text="toastMessage"></span>
     </div>
+
+    @if(! empty($siteSettings['analytics_id']))
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ e($siteSettings['analytics_id']) }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', @json($siteSettings['analytics_id']));
+        </script>
+    @endif
 </body>
 
 </html>

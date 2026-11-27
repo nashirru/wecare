@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Redirect;
+use App\Services\PublicCacheService;
 use App\Services\PublicPortalService;
 use Closure;
 use Illuminate\Http\Request;
@@ -25,8 +26,14 @@ class HandleRedirects
         $trimmed = rtrim($path, '/') ?: '/';
         $candidates = array_unique([$path, $trimmed, $trimmed.'/']);
 
-        $redirect = Redirect::query()
-            ->whereIn('from_path', $candidates)
+        $redirects = app(PublicCacheService::class)->remember(
+            'redirects',
+            600,
+            static fn () => Redirect::query()->get(['from_path', 'to_path', 'code'])->keyBy('from_path'),
+        );
+
+        $redirect = collect($candidates)
+            ->map(fn (string $candidate) => $redirects->get($candidate))
             ->first();
 
         if ($redirect) {

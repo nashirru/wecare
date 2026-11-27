@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TagIndexRequest;
 use App\Http\Requests\Admin\TagStoreRequest;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class TagController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function __construct(private readonly SlugService $slugs) {}
 
     public function index(TagIndexRequest $request): Response
@@ -46,6 +49,7 @@ class TagController extends Controller
 
     public function store(TagStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $name = $request->string('name')->toString();
 
         $slug = $request->filled('slug')
@@ -78,6 +82,7 @@ class TagController extends Controller
 
     public function update(TagUpdateRequest $request, Tag $tag): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $name = $request->string('name')->toString();
 
         $slug = $request->filled('slug')
@@ -97,6 +102,7 @@ class TagController extends Controller
 
     public function destroy(Request $request, Tag $tag): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $tag);
 
         ActivityLog::record($this->userId(), 'tag.hapus', $tag->name, $request->ip());

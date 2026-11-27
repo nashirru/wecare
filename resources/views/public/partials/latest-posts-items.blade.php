@@ -1,6 +1,7 @@
 @foreach($posts as $post)
     @php
         $mediaUrl = $post->featuredMedia?->url ?? '/images/placeholder-news.svg';
+        $mediaSrcset = $post->featuredMedia?->srcset() ?? '';
         $mediaAlt = $post->featuredMedia?->alt ?? $post->title;
         $parentCat = $post->category?->parent;
         $mainCat = $parentCat ?? $post->category;
@@ -11,10 +12,13 @@
         <a href="{{ route('content.show', $post->slug) }}" class="flex flex-col sm:flex-row gap-4 sm:gap-5">
             <div class="w-full sm:w-52 aspect-[4/3] sm:h-36 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-slate-800 relative">
                 <img src="{{ $mediaUrl }}"
+                     srcset="{{ $mediaSrcset }}"
+                     sizes="(max-width: 640px) 100vw, 208px"
                      alt="{{ $mediaAlt }}"
                      width="416"
                      height="288"
                      loading="lazy"
+                     decoding="async"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             </div>
 

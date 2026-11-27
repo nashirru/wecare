@@ -1,6 +1,7 @@
 @extends('public.layouts.app')
 
 @section('title', '404 Halaman Tidak Ditemukan — Wecare Jatim')
+@section('meta_robots', 'noindex,follow')
 
 @section('content')
     <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-12 text-center border border-slate-200 dark:border-slate-800 shadow-xs my-8">

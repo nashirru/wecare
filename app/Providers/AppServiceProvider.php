@@ -22,6 +22,7 @@ use App\Policies\RedirectPolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\TagPolicy;
 use App\Policies\UserPolicy;
+use App\Services\PublicCacheService;
 use App\Services\PublicPortalService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -44,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configurePolicies();
+        $this->invalidatePublicCacheOnModelChanges();
 
         View::composer('errors::404', function (\Illuminate\View\View $view): void {
             try {
@@ -70,6 +72,21 @@ class AppServiceProvider extends ServiceProvider
                 ? $rule->mixedCase()->letters()->numbers()->symbols()->uncompromised()
                 : $rule;
         });
+    }
+
+    /**
+     * Halaman publik di-cache; setiap perubahan data yang tampil di portal
+     * harus menaikkan versi cache, termasuk perubahan di luar controller admin
+     * (seeder, importer, tinker, tes).
+     */
+    protected function invalidatePublicCacheOnModelChanges(): void
+    {
+        $models = [Post::class, Category::class, Tag::class, Page::class, Media::class, Ad::class, Setting::class, Redirect::class];
+
+        foreach ($models as $model) {
+            $model::saved(static fn () => app(PublicCacheService::class)->invalidate());
+            $model::deleted(static fn () => app(PublicCacheService::class)->invalidate());
+        }
     }
 
     protected function configurePolicies(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdIndexRequest;
 use App\Http\Requests\Admin\AdStoreRequest;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class AdController extends Controller
 {
+    use InvalidatesPublicCache;
+
     /** @var list<string> */
     private const SLOTS = ['header', 'sidebar_top', 'sidebar_bottom', 'footer'];
 
@@ -42,6 +45,7 @@ class AdController extends Controller
 
     public function store(AdStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $slot = $request->string('slot')->toString();
 
         Ad::create([
@@ -72,6 +76,7 @@ class AdController extends Controller
 
     public function update(AdUpdateRequest $request, Ad $ad): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $slot = $request->string('slot')->toString();
 
         $ad->update([
@@ -91,6 +96,7 @@ class AdController extends Controller
 
     public function destroy(Request $request, Ad $ad): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $ad);
 
         ActivityLog::record($this->userId(), 'iklan.hapus', $ad->slot, $request->ip());

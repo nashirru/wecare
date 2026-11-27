@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Enums\PostStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HeadlineOrderRequest;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class HeadlineController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function index(Request $request): Response
     {
         $this->authorize('manageHeadline', Post::class);
@@ -34,6 +37,7 @@ class HeadlineController extends Controller
 
     public function toggle(HeadlineToggleRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $post = Post::query()->findOrFail($request->integer('post_id'));
         $this->assertReady($post);
 
@@ -67,6 +71,7 @@ class HeadlineController extends Controller
 
     public function order(HeadlineOrderRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         /** @var array<int, int> $ids */
         $ids = array_values(array_map('intval', $request->array('ids')));
 

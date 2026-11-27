@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property array<int, string>|null $variants
+ */
 class Media extends Model
 {
     /** @use HasFactory<MediaFactory> */
@@ -23,6 +26,7 @@ class Media extends Model
         'size',
         'width',
         'height',
+        'variants',
         'uploaded_by',
     ];
 
@@ -35,6 +39,7 @@ class Media extends Model
             'size' => 'integer',
             'width' => 'integer',
             'height' => 'integer',
+            'variants' => 'array',
         ];
     }
 
@@ -69,5 +74,44 @@ class Media extends Model
         }
 
         return Storage::disk('public')->url($this->path);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function variantPaths(): array
+    {
+        $variants = $this->variants;
+
+        if (! is_array($variants)) {
+            return [];
+        }
+
+        $paths = [];
+
+        foreach ($variants as $width => $path) {
+            $paths[(int) $width] = $path;
+        }
+
+        ksort($paths);
+
+        return $paths;
+    }
+
+    public function srcset(): string
+    {
+        $parts = [];
+
+        foreach ($this->variantPaths() as $width => $path) {
+            $url = str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')
+                ? $path
+                : Storage::disk('public')->url($path);
+
+            $parts[] = "{$url} {$width}w";
+        }
+
+        $parts[] = $this->url.' '.($this->width ?? 1600).'w';
+
+        return implode(', ', $parts);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Enums\PostStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ArticleAutosaveRequest;
@@ -31,6 +32,8 @@ use Inertia\Response;
 
 class ArticleController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function __construct(
         private readonly ContentSanitizerService $sanitizer,
         private readonly GamblingKeywordService $gambling,
@@ -96,6 +99,7 @@ class ArticleController extends Controller
 
     public function store(ArticleStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $user = $request->user();
 
         if (! $user instanceof User) {
@@ -192,6 +196,7 @@ class ArticleController extends Controller
 
     public function update(ArticleUpdateRequest $request, Post $post): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $user = $request->user();
 
         if (! $user instanceof User) {
@@ -273,6 +278,7 @@ class ArticleController extends Controller
 
     public function autosave(ArticleAutosaveRequest $request, Post $post): JsonResponse
     {
+        $this->invalidatePublicCache();
         $data = $request->validated();
         unset($data['tags']);
 
@@ -299,6 +305,7 @@ class ArticleController extends Controller
 
     public function destroy(Request $request, Post $post): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $post);
         $user = $request->user();
 
@@ -312,6 +319,7 @@ class ArticleController extends Controller
 
     public function bulk(ArticleBulkRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $user = $request->user();
 
         if (! $user instanceof User) {

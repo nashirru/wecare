@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Page;
 use App\Models\Post;
 use App\Services\PublicPortalService;
+use App\Services\SeoService;
 use App\Services\ViewCounterService;
 use Illuminate\View\View;
 
@@ -16,6 +17,7 @@ class ContentController extends Controller
         private readonly PublicPortalService $portal,
         private readonly ArchiveController $archiveController,
         private readonly ViewCounterService $viewCounter,
+        private readonly SeoService $seo,
     ) {}
 
     public function show(string $slug): View
@@ -42,6 +44,7 @@ class ContentController extends Controller
                 ...$this->portal->sharedLayoutData(),
                 'post' => $post,
                 'relatedPosts' => $relatedPosts,
+                'seo' => $this->seo->post($post),
             ]);
         }
 
@@ -54,6 +57,7 @@ class ContentController extends Controller
             return view('public.pages.show', [
                 ...$this->portal->sharedLayoutData(),
                 'page' => $page,
+                'seo' => $this->seo->page($page),
             ]);
         }
 

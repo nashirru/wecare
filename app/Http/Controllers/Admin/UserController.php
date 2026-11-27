@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\InvalidatesPublicCache;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserIndexRequest;
@@ -19,6 +20,8 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
+    use InvalidatesPublicCache;
+
     public function index(UserIndexRequest $request): Response
     {
         /** @var LengthAwarePaginator<int|string, mixed> $paginator */
@@ -63,6 +66,7 @@ class UserController extends Controller
 
     public function store(UserStoreRequest $request): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $user = User::create([
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
@@ -98,6 +102,7 @@ class UserController extends Controller
 
     public function update(UserUpdateRequest $request, User $user): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $data = [
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
@@ -137,6 +142,7 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        $this->invalidatePublicCache();
         $this->authorize('delete', $user);
 
         ActivityLog::record($this->userId(), 'pengguna.hapus', $user->name, $request->ip());
