@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class HandleRedirects
 {
+    /**
+     * @param  Closure(Request): Response  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->isMethod('GET') && ! $request->isMethod('HEAD')) {
@@ -26,26 +29,51 @@ class HandleRedirects
         $trimmed = rtrim($path, '/') ?: '/';
         $candidates = array_unique([$path, $trimmed, $trimmed.'/']);
 
-        $redirects = app(PublicCacheService::class)->remember(
-            'redirects',
-            600,
-            static fn () => Redirect::query()->get(['from_path', 'to_path', 'code'])->keyBy('from_path'),
-        );
+        $redirects = $this->redirectMap();
 
-        $redirect = collect($candidates)
-            ->map(fn (string $candidate) => $redirects->get($candidate))
-            ->first();
+        foreach ($candidates as $candidate) {
+            $redirect = $redirects[$candidate] ?? null;
 
-        if ($redirect) {
-            if ($redirect->code === 410) {
+            if (! is_array($redirect)) {
+                continue;
+            }
+
+            if ((int) $redirect['code'] === 410) {
                 return response()->view('errors.410', app(PublicPortalService::class)->sharedLayoutData(), 410);
             }
 
-            if ($redirect->to_path) {
-                return redirect()->to($redirect->to_path, 301);
+            $to = $redirect['to_path'] ?? null;
+
+            if (is_string($to) && $to !== '') {
+                return redirect()->to($to, 301);
             }
         }
 
         return $next($request);
+    }
+
+    /**
+     * Peta from_path => [to_path, code] dalam bentuk array agar aman disimpan
+     * di cache (cache.serializable_classes = false).
+     *
+     * @return array<string, array{to_path: string|null, code: int}>
+     */
+    private function redirectMap(): array
+    {
+        /** @var array<string, array{to_path: string|null, code: int}> $map */
+        $map = app(PublicCacheService::class)->remember('redirects', 600, static function (): array {
+            $map = [];
+
+            foreach (Redirect::query()->get(['from_path', 'to_path', 'code']) as $redirect) {
+                $map[$redirect->from_path] = [
+                    'to_path' => $redirect->to_path,
+                    'code' => (int) $redirect->code,
+                ];
+            }
+
+            return $map;
+        });
+
+        return $map;
     }
 }

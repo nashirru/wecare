@@ -10,11 +10,14 @@ use App\Models\User;
 use App\Services\PublicCacheService;
 use App\Services\PublicPortalService;
 use App\Services\SeoService;
+use App\Support\EloquentPayload;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use LogicException;
 
 class ArchiveController extends Controller
 {
@@ -32,13 +35,12 @@ class ArchiveController extends Controller
             ->with('children')
             ->firstOrFail();
 
-        $posts = $this->cachePosts("category.{$model->slug}", function () use ($model): LengthAwarePaginator {
-            $ids = $model->children->pluck('id')->push($model->id)->all();
+        $ids = $model->children->pluck('id')->push($model->id)->all();
 
-            return $this->postQuery()
-                ->whereIn('category_id', $ids)
-                ->paginate(12);
-        });
+        $posts = $this->cachePosts(
+            "category.{$model->slug}",
+            fn (): array => $this->payload($this->postQuery()->whereIn('category_id', $ids)->paginate(12)),
+        );
 
         return $this->render([
             'archiveType' => 'Kategori',
@@ -65,9 +67,10 @@ class ArchiveController extends Controller
             ->where('parent_id', $parent->id)
             ->firstOrFail();
 
-        $posts = $this->cachePosts("category.{$parent->slug}.{$child->slug}", fn (): LengthAwarePaginator => $this->postQuery()
-            ->where('category_id', $child->id)
-            ->paginate(12));
+        $posts = $this->cachePosts(
+            "category.{$parent->slug}.{$child->slug}",
+            fn (): array => $this->payload($this->postQuery()->where('category_id', $child->id)->paginate(12)),
+        );
 
         return $this->render([
             'archiveType' => $parent->name,
@@ -92,9 +95,14 @@ class ArchiveController extends Controller
     {
         $tag = Tag::query()->where('slug', $slug)->firstOrFail();
 
-        $posts = $this->cachePosts("tag.{$tag->slug}", fn (): LengthAwarePaginator => $this->postQuery()
-            ->whereHas('tags', fn ($query) => $query->where('tags.id', $tag->id))
-            ->paginate(12));
+        $posts = $this->cachePosts(
+            "tag.{$tag->slug}",
+            fn (): array => $this->payload(
+                $this->postQuery()
+                    ->whereHas('tags', fn ($query) => $query->where('tags.id', $tag->id))
+                    ->paginate(12),
+            ),
+        );
 
         return $this->render([
             'archiveType' => 'Tag',
@@ -115,9 +123,10 @@ class ArchiveController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $posts = $this->cachePosts("author.{$author->slug}", fn (): LengthAwarePaginator => $this->postQuery()
-            ->where('author_id', $author->id)
-            ->paginate(12));
+        $posts = $this->cachePosts(
+            "author.{$author->slug}",
+            fn (): array => $this->payload($this->postQuery()->where('author_id', $author->id)->paginate(12)),
+        );
 
         return $this->render([
             'archiveType' => 'Penulis',
@@ -180,7 +189,7 @@ class ArchiveController extends Controller
     /**
      * @return Builder<Post>
      */
-    private function postQuery()
+    private function postQuery(): Builder
     {
         return Post::query()
             ->published()
@@ -189,15 +198,41 @@ class ArchiveController extends Controller
     }
 
     /**
-     * @param  Closure(): LengthAwarePaginator<int, Post>  $callback
-     * @return LengthAwarePaginator<int, Post>
+     * Halaman pertama arsip di-cache; halaman berikutnya diambil langsung.
+     *
+     * @param  Closure(): array<string, mixed>  $callback
+     * @return LengthAwarePaginator<int, Model>
      */
     private function cachePosts(string $key, Closure $callback): LengthAwarePaginator
     {
         $page = max(1, (int) request()->query('page', '1'));
 
-        return $page === 1
-            ? $this->cache->remember("archive.{$key}", 300, $callback)
-            : $callback();
+        if ($page !== 1) {
+            return EloquentPayload::toPaginator($callback(), Post::class);
+        }
+
+        return EloquentPayload::toPaginator(
+            $this->cache->remember("archive.{$key}", 300, $callback),
+            Post::class,
+        );
+    }
+
+    /**
+     * Payload paginator dalam bentuk array agar aman disimpan di cache.
+     *
+     * @return array<string, mixed>
+     */
+    private function payload(mixed $paginator): array
+    {
+        if (! $paginator instanceof LengthAwarePaginator) {
+            throw new LogicException('Arsip membutuhkan paginator.');
+        }
+
+        return EloquentPayload::paginatorPayload(
+            $paginator->items(),
+            $paginator->total(),
+            $paginator->perPage(),
+            $paginator->currentPage(),
+        );
     }
 }

@@ -8,6 +8,9 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Setting;
+use App\Support\EloquentPayload;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 class PublicPortalService
@@ -15,96 +18,73 @@ class PublicPortalService
     public function __construct(private readonly PublicCacheService $cache) {}
 
     /**
+     * Data yang dipakai layout publik di setiap halaman.
+     *
+     * Payload disimpan sebagai array (lihat EloquentPayload) lalu dihidupkan
+     * kembali menjadi model, karena cache store menolak unserialize objek PHP.
+     *
      * @return array<string, mixed>
      */
     public function sharedLayoutData(): array
     {
-        return $this->cache->remember('layout', 600, function (): array {
-            $settings = Setting::query()->pluck('value', 'key')->all();
-
-            $rootMenuCategories = Category::query()
-                ->roots()
-                ->menu()
-                ->whereNull('menu_group')
-                ->with(['children' => fn ($q) => $q->where('show_in_menu', true)->orderBy('order')])
-                ->get();
-
-            $groupedMenuCategories = Category::query()
-                ->roots()
-                ->menu()
-                ->whereNotNull('menu_group')
-                ->orderBy('order')
-                ->get()
-                ->groupBy('menu_group');
-
-            $tickerPosts = Post::query()
-                ->published()
-                ->with('category')
-                ->latest('published_at')
-                ->limit(6)
-                ->get();
-
-            $popularPosts = Post::query()
-                ->published()
-                ->with('category')
-                ->orderByDesc('views')
-                ->latest('published_at')
-                ->limit(5)
-                ->get();
-
-            $sidebarAd = Ad::query()
-                ->active()
-                ->where('slot', 'sidebar_top')
-                ->with('media')
-                ->latest('id')
-                ->first();
-
-            $footerCategories = Category::query()
-                ->roots()
-                ->whereIn('slug', ['madura', 'pemerintahan', 'pariwisata', 'pendidikan', 'politik', 'kesehatan', 'peristiwa', 'kuliner'])
-                ->orderBy('order')
-                ->get();
-
-            $footerPages = Page::query()
-                ->published()
-                ->orderBy('id')
-                ->get(['id', 'title', 'slug']);
-
-            $logoId = $settings['logo_media_id'] ?? null;
-            $logo = is_string($logoId) && filter_var($logoId, FILTER_VALIDATE_INT) !== false
-                ? Media::query()->find((int) $logoId)
-                : null;
+        $payload = $this->cache->remember('layout', 600, function (): array {
+            $groupedMenuCategories = $this->groupedMenuCategories();
 
             return [
-                'siteSettings' => $settings,
-                'siteLogo' => $logo,
-                'rootMenuCategories' => $rootMenuCategories,
-                'groupedMenuCategories' => $groupedMenuCategories,
-                'tickerPosts' => $tickerPosts,
-                'popularPosts' => $popularPosts,
-                'sidebarAd' => $sidebarAd,
-                'footerCategories' => $footerCategories,
-                'footerPages' => $footerPages,
+                'siteSettings' => Setting::query()->pluck('value', 'key')->all(),
+                'siteLogo' => EloquentPayload::nullableModel($this->siteLogo()),
+                'rootMenuCategories' => EloquentPayload::collection($this->rootMenuCategories()),
+                'groupedMenuCategories' => $groupedMenuCategories
+                    ->map(static fn (Collection $group): array => EloquentPayload::collection($group))
+                    ->all(),
+                'tickerPosts' => EloquentPayload::collection($this->tickerPosts()),
+                'popularPosts' => EloquentPayload::collection($this->popularPosts()),
+                'sidebarAd' => EloquentPayload::nullableModel($this->sidebarAd()),
+                'footerCategories' => EloquentPayload::collection($this->footerCategories()),
+                'footerPages' => EloquentPayload::collection($this->footerPages()),
             ];
         });
+
+        $siteSettings = $this->asArray($payload['siteSettings'] ?? null);
+        $grouped = $this->asArray($payload['groupedMenuCategories'] ?? null);
+        $logo = $payload['siteLogo'] ?? null;
+        $sidebarAd = $payload['sidebarAd'] ?? null;
+
+        return [
+            'siteSettings' => $siteSettings,
+            'siteLogo' => EloquentPayload::toNullableModel(is_array($logo) ? $logo : null, Media::class),
+            'rootMenuCategories' => EloquentPayload::toCollection($this->asArray($payload['rootMenuCategories'] ?? null), Category::class),
+            'groupedMenuCategories' => collect($grouped)
+                ->map(static fn (mixed $group): EloquentCollection => EloquentPayload::toCollection(
+                    is_array($group) ? $group : [],
+                    Category::class,
+                ))
+                ->all(),
+            'tickerPosts' => EloquentPayload::toCollection($this->asArray($payload['tickerPosts'] ?? null), Post::class),
+            'popularPosts' => EloquentPayload::toCollection($this->asArray($payload['popularPosts'] ?? null), Post::class),
+            'sidebarAd' => EloquentPayload::toNullableModel(is_array($sidebarAd) ? $sidebarAd : null, Ad::class),
+            'footerCategories' => EloquentPayload::toCollection($this->asArray($payload['footerCategories'] ?? null), Category::class),
+            'footerPages' => EloquentPayload::toCollection($this->asArray($payload['footerPages'] ?? null), Page::class),
+        ];
     }
 
     /**
-     * @return Collection<int, Post>
+     * @return Collection<int, Model>
      */
     public function categoryHighlightPosts(string $categorySlug, int $limit = 3): Collection
     {
-        return $this->cache->remember(
+        return $this->cache->rememberCollection(
             "highlight.{$categorySlug}.{$limit}",
             600,
-            fn (): Collection => $this->queryCategoryHighlightPosts($categorySlug, $limit),
+            fn (): EloquentCollection => $this->queryCategoryHighlightPosts($categorySlug, $limit),
+            Post::class,
         );
     }
 
     /**
-     * @return Collection<int, Post>
+     * @return EloquentCollection<int, Post>
      */
-    private function queryCategoryHighlightPosts(string $categorySlug, int $limit = 3): Collection
+    private function queryCategoryHighlightPosts(string $categorySlug, int $limit = 3): EloquentCollection
     {
         $category = Category::query()
             ->where('slug', $categorySlug)
@@ -112,7 +92,7 @@ class PublicPortalService
             ->first();
 
         if (! $category) {
-            return collect();
+            return new EloquentCollection;
         }
 
         $categoryIds = $category->children->pluck('id')->push($category->id)->all();
@@ -124,5 +104,111 @@ class PublicPortalService
             ->latest('published_at')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function asArray(mixed $value): array
+    {
+        return is_array($value) ? $value : [];
+    }
+
+    private function siteLogo(): ?Media
+    {
+        $logoId = Setting::query()->where('key', 'logo_media_id')->value('value');
+
+        if (! is_string($logoId) || filter_var($logoId, FILTER_VALIDATE_INT) === false) {
+            return null;
+        }
+
+        return Media::query()->find((int) $logoId);
+    }
+
+    /**
+     * @return EloquentCollection<int, Category>
+     */
+    private function rootMenuCategories(): EloquentCollection
+    {
+        return Category::query()
+            ->roots()
+            ->menu()
+            ->whereNull('menu_group')
+            ->with(['children' => fn ($q) => $q->where('show_in_menu', true)->orderBy('order')])
+            ->get();
+    }
+
+    /**
+     * @return Collection<string, EloquentCollection<int, Category>>
+     */
+    private function groupedMenuCategories(): Collection
+    {
+        return Category::query()
+            ->roots()
+            ->menu()
+            ->whereNotNull('menu_group')
+            ->orderBy('order')
+            ->get()
+            ->groupBy('menu_group');
+    }
+
+    /**
+     * @return EloquentCollection<int, Post>
+     */
+    private function tickerPosts(): EloquentCollection
+    {
+        return Post::query()
+            ->published()
+            ->with('category')
+            ->latest('published_at')
+            ->limit(6)
+            ->get();
+    }
+
+    /**
+     * @return EloquentCollection<int, Post>
+     */
+    private function popularPosts(): EloquentCollection
+    {
+        return Post::query()
+            ->published()
+            ->with('category')
+            ->orderByDesc('views')
+            ->latest('published_at')
+            ->limit(5)
+            ->get();
+    }
+
+    private function sidebarAd(): ?Ad
+    {
+        return Ad::query()
+            ->active()
+            ->where('slot', 'sidebar_top')
+            ->with('media')
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * @return EloquentCollection<int, Category>
+     */
+    private function footerCategories(): EloquentCollection
+    {
+        return Category::query()
+            ->roots()
+            ->whereIn('slug', ['madura', 'pemerintahan', 'pariwisata', 'pendidikan', 'politik', 'kesehatan', 'peristiwa', 'kuliner'])
+            ->orderBy('order')
+            ->get();
+    }
+
+    /**
+     * @return EloquentCollection<int, Page>
+     */
+    private function footerPages(): EloquentCollection
+    {
+        return Page::query()
+            ->published()
+            ->orderBy('id')
+            ->get(['id', 'title', 'slug']);
     }
 }

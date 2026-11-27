@@ -1,0 +1,17 @@
+# Folder unggahan tidak boleh mengeksekusi skrip apa pun.
+# Berlaku ketika storage/app/public ditautkan ke public/storage.
+
+<FilesMatch "\.(php|php[0-9]|phtml|phar|pl|py|jsp|asp|aspx|sh|cgi)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_mime.c>
+    RemoveHandler .php .phtml .phar
+    RemoveType .php .phtml .phar
+</IfModule>
+
+Options -Indexes -ExecCGI
