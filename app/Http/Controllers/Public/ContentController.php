@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Page;
 use App\Models\Post;
 use App\Services\PublicPortalService;
+use App\Services\ViewCounterService;
 use Illuminate\View\View;
 
 class ContentController extends Controller
@@ -14,6 +15,7 @@ class ContentController extends Controller
     public function __construct(
         private readonly PublicPortalService $portal,
         private readonly ArchiveController $archiveController,
+        private readonly ViewCounterService $viewCounter,
     ) {}
 
     public function show(string $slug): View
@@ -25,6 +27,8 @@ class ContentController extends Controller
             ->first();
 
         if ($post) {
+            $this->viewCounter->record($post);
+
             $relatedPosts = Post::query()
                 ->published()
                 ->where('id', '!=', $post->id)

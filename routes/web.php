@@ -15,11 +15,7 @@ Route::get('/news-sitemap.xml', [SitemapController::class, 'news'])->name('sitem
 Route::get('/feed', [FeedController::class, 'index'])->name('feed');
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 
-Route::prefix('redaksi')
-    ->middleware(['auth', 'verified'])
-    ->group(function (): void {
-        Route::inertia('/', 'dashboard')->name('dashboard');
-    });
+require __DIR__.'/admin.php';
 
 require __DIR__.'/settings.php';
 

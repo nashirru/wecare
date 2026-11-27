@@ -77,6 +77,7 @@ Alpine.data('heroSlider', (totalSlides: number) => ({
     selectedIndex: 0,
     slideCount: totalSlides,
     reducedMotion: false,
+    didDrag: false,
 
     init() {
         if (this.slideCount <= 1) {
@@ -87,6 +88,29 @@ Alpine.data('heroSlider', (totalSlides: number) => ({
         if (!viewport) {
             return;
         }
+
+        // Cegah klik artikel terpicu saat pengguna menggeser slide.
+        let pointerStart = { x: 0, y: 0 };
+        viewport.addEventListener(
+            'pointerdown',
+            (event: PointerEvent) => {
+                pointerStart = { x: event.clientX, y: event.clientY };
+                this.didDrag = false;
+            },
+            { passive: true },
+        );
+        viewport.addEventListener(
+            'pointermove',
+            (event: PointerEvent) => {
+                if (
+                    Math.abs(event.clientX - pointerStart.x) > 8 ||
+                    Math.abs(event.clientY - pointerStart.y) > 8
+                ) {
+                    this.didDrag = true;
+                }
+            },
+            { passive: true },
+        );
 
         this.reducedMotion = window.matchMedia(
             '(prefers-reduced-motion: reduce)',
@@ -149,8 +173,9 @@ Alpine.data('heroSlider', (totalSlides: number) => ({
     },
 
     handleLinkClick(event: MouseEvent) {
-        if (this.embla && !this.embla.clickAllowed()) {
+        if (this.didDrag) {
             event.preventDefault();
+            this.didDrag = false;
         }
     },
 
