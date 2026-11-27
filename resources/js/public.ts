@@ -77,16 +77,13 @@ Alpine.data('heroSlider', (totalSlides: number) => ({
     selectedIndex: 0,
     slideCount: totalSlides,
     reducedMotion: false,
-    dragStartX: 0,
-    dragStartY: 0,
-    didDrag: false,
 
     init() {
         if (this.slideCount <= 1) {
             return;
         }
 
-        const viewport = this.$refs.viewport;
+        const viewport = this.$refs.viewport as HTMLElement | undefined;
         if (!viewport) {
             return;
         }
@@ -124,29 +121,6 @@ Alpine.data('heroSlider', (totalSlides: number) => ({
         this.embla.on('pointerDown', () => {
             this.autoplayPlugin?.stop();
         });
-
-        viewport.addEventListener(
-            'pointerdown',
-            (event: PointerEvent) => {
-                this.dragStartX = event.clientX;
-                this.dragStartY = event.clientY;
-                this.didDrag = false;
-            },
-            { passive: true },
-        );
-
-        viewport.addEventListener(
-            'pointermove',
-            (event: PointerEvent) => {
-                if (
-                    Math.abs(event.clientX - this.dragStartX) > 8 ||
-                    Math.abs(event.clientY - this.dragStartY) > 8
-                ) {
-                    this.didDrag = true;
-                }
-            },
-            { passive: true },
-        );
     },
 
     prev() {
@@ -175,9 +149,8 @@ Alpine.data('heroSlider', (totalSlides: number) => ({
     },
 
     handleLinkClick(event: MouseEvent) {
-        if (this.didDrag) {
+        if (this.embla && !this.embla.clickAllowed()) {
             event.preventDefault();
-            this.didDrag = false;
         }
     },
 

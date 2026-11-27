@@ -2,10 +2,18 @@
 
 use App\Http\Controllers\Public\ArchiveController;
 use App\Http\Controllers\Public\ContentController;
+use App\Http\Controllers\Public\FeedController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\RobotsController;
+use App\Http\Controllers\Public\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+Route::get('/news-sitemap.xml', [SitemapController::class, 'news'])->name('sitemap.news');
+Route::get('/feed', [FeedController::class, 'index'])->name('feed');
+Route::get('/robots.txt', RobotsController::class)->name('robots');
 
 Route::prefix('redaksi')
     ->middleware(['auth', 'verified'])
