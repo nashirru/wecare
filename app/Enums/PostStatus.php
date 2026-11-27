@@ -18,4 +18,9 @@ enum PostStatus: string
             self::Published => 'Terbit',
         };
     }
+
+    public function isPublishedOrScheduled(): bool
+    {
+        return $this === self::Published || $this === self::Scheduled;
+    }
 }

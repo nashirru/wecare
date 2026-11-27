@@ -12,7 +12,7 @@ class MediaPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin() || $user->isRedaktur() || $user->isPenulis();
+        return $user->isEditorialStaff();
     }
 
     public function view(User $user, Media $media): bool

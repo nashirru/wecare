@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\PostStatus;
+use App\Models\Post;
 use App\Services\ViewCounterService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,5 +14,17 @@ Artisan::command('inspire', function () {
 Schedule::call(fn () => app(ViewCounterService::class)->flush())
     ->name('views:flush')
     ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::call(static function (): void {
+    Post::query()
+        ->where('status', PostStatus::Scheduled)
+        ->whereNotNull('published_at')
+        ->where('published_at', '<=', now())
+        ->update(['status' => PostStatus::Published]);
+})
+    ->name('articles:publish-scheduled')
+    ->everyMinute()
     ->withoutOverlapping()
     ->onOneServer();
