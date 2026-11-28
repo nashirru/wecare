@@ -20,6 +20,20 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        $trustedProxies = getenv('TRUSTED_PROXIES');
+
+        $trustedProxies = $trustedProxies === false ? ($_SERVER['TRUSTED_PROXIES'] ?? null) : $trustedProxies;
+
+        if (is_string($trustedProxies)) {
+            $trustedProxies = trim($trustedProxies);
+        } else {
+            $trustedProxies = null;
+        }
+
+        if ($trustedProxies !== null && $trustedProxies !== '' && $trustedProxies !== '0') {
+            $middleware->trustProxies($trustedProxies);
+        }
+
         $middleware->web(append: [
             HandleRedirects::class,
             HandleAppearance::class,

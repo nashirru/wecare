@@ -1,7 +1,7 @@
 @extends('public.layouts.app')
 
 @section('title', $archiveTitle.' — '.($siteSettings['site_name'] ?? 'Wecare Jatim'))
-@section('meta_description', $archiveDescription ?: ($siteSettings['default_meta_description'] ?? 'Arsip Berita Wecare Jatim'))
+@section('meta_description', $archiveDescription ?: ($siteSettings['meta_description'] ?? 'Arsip Berita Wecare Jatim'))
 
 @section('content')
     <div class="space-y-8">

@@ -66,7 +66,6 @@ class UserController extends Controller
 
     public function store(UserStoreRequest $request): RedirectResponse
     {
-        $this->invalidatePublicCache();
         $user = User::create([
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
@@ -74,7 +73,12 @@ class UserController extends Controller
             'password' => $request->string('password')->toString(),
             'is_active' => $request->boolean('is_active'),
             'avatar' => $request->filled('avatar') ? $request->string('avatar')->toString() : null,
+            // Admin yang membuat akun sekaligus memverifikasi emailnya; tanpa ini
+            // middleware "verified" akan menolak user masuk ke /redaksi.
+            'email_verified_at' => now(),
         ]);
+
+        $this->invalidatePublicCache();
 
         ActivityLog::record($this->userId(), 'pengguna.buat', $user->name, $request->ip());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengguna berhasil disimpan.']);

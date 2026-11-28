@@ -1,11 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <?php /** @var \Illuminate\Support\Collection<int, \App\Models\Post> $posts */ ?>
 <?php /** @var \Illuminate\Support\Carbon $lastBuildAt */ ?>
 <?php
     $siteName = $siteSettings['site_name'] ?? config('app.name');
     $siteUrl = url('/');
-    $siteDescription = $siteSettings['default_meta_description'] ?? config('app.description', 'Portal berita Jawa Timur');
+    $siteDescription = $siteSettings['meta_description'] ?? config('app.description', 'Portal berita Jawa Timur');
 ?>
-<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
     <channel>
         <title>{{ $siteName }}</title>

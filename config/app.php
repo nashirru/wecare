@@ -123,4 +123,18 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |----------------------------------------------------------------------
+    | Trusted Proxies
+    |----------------------------------------------------------------------
+    |
+    | Diisi saat aplikasi berada di belakang reverse proxy/load balancer
+    | yang mengakhiri TLS, supaya request dikenali sebagai HTTPS dan HSTS
+    | serta redirect HTTPS bekerja. Kosongkan bila web server melayani
+    | HTTPS langsung.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
 ];
