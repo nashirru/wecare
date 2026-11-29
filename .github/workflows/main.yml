@@ -51,6 +51,7 @@ jobs:
             .github/**
             README.md
             .env
+            vendor/**
       - name: Discord notification
         if: always() # step ini tetap jalan meski gagal
         uses: Ilshidur/action-discord@master
