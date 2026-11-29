@@ -17,8 +17,8 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\ContentSanitizerService;
-use App\Services\ImageUploadService;
 use App\Services\GamblingKeywordService;
+use App\Services\ImageUploadService;
 use App\Services\SlugService;
 use App\Support\Pagination;
 use Carbon\CarbonInterface;
@@ -154,6 +154,8 @@ class ArticleController extends Controller
         /** @var array<int, int> $tagIds */
         $tagIds = array_values(array_map('intval', $request->array('tags')));
 
+        $featuredMediaId = $this->featuredMediaId($request);
+
         $post = Post::create([
             'author_id' => $user->id,
             'category_id' => $request->integer('category_id'),
@@ -161,7 +163,7 @@ class ArticleController extends Controller
             'slug' => $slug,
             'excerpt' => $excerpt,
             'body' => $body,
-            'featured_media_id' => $request->input('featured_media_id') !== null ? $request->integer('featured_media_id') : null,
+            'featured_media_id' => $featuredMediaId,
             'image_caption' => $request->string('image_caption')->toString() ?: null,
             'status' => $status,
             'is_headline' => ! $held && $request->boolean('is_headline'),
@@ -266,13 +268,15 @@ class ArticleController extends Controller
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Artikel berhasil diperbarui.']);
         }
 
+        $featuredMediaId = $this->featuredMediaId($request);
+
         $post->update([
             'category_id' => $request->integer('category_id'),
             'title' => $title,
             'slug' => $slug,
             'excerpt' => $excerpt,
             'body' => $body,
-            'featured_media_id' => $request->input('featured_media_id') !== null ? $request->integer('featured_media_id') : null,
+            'featured_media_id' => $featuredMediaId,
             'image_caption' => $request->string('image_caption')->toString() ?: null,
             'status' => $status,
             'is_headline' => ! $held && $request->boolean('is_headline'),
@@ -445,6 +449,7 @@ class ArticleController extends Controller
                 'label' => $status->label(),
             ], PostStatus::cases()),
             'can' => [
+                'createMedia' => $user !== null && Gate::forUser($user)->allows('create', Media::class),
                 'update' => $post === null || ($user !== null && Gate::forUser($user)->allows('update', $post)),
                 'publish' => $user !== null && Gate::forUser($user)->allows('publish', Post::class),
                 'schedule' => $user !== null && Gate::forUser($user)->allows('schedule', Post::class),
@@ -481,6 +486,13 @@ class ArticleController extends Controller
                 ? url('/'.$post->slug)
                 : null,
         ];
+    }
+
+    private function userId(): ?int
+    {
+        $id = auth()->id();
+
+        return is_int($id) ? $id : null;
     }
 
     private function authorizeStatusChange(User $user, PostStatus $from, PostStatus $to): void

@@ -41,7 +41,7 @@ type MediaRow = {
 type Props = {
     media: { data: MediaRow[]; meta: PaginationMeta };
     filters: { q: string };
-    can: { create: boolean };
+    can: { create: boolean; delete: boolean };
 };
 
 type UploadState = {
@@ -325,17 +325,21 @@ export default function AdminMediaIndex({ media, filters, can }: Props) {
                                             open={deleteId === row.id}
                                             onOpenChange={(open) => setDeleteId(open ? row.id : null)}
                                             trigger={
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="size-8 text-destructive"
-                                                    title="Hapus gambar"
-                                                    onClick={() => setDeleteId(row.id)}
-                                                >
-                                                    <Trash2 />
-                                                    <span className="sr-only">Hapus gambar</span>
-                                                </Button>
+                                                can.delete ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="size-8 text-destructive"
+                                                        title="Hapus gambar"
+                                                        onClick={() => setDeleteId(row.id)}
+                                                    >
+                                                        <Trash2 />
+                                                        <span className="sr-only">Hapus gambar</span>
+                                                    </Button>
+                                                ) : (
+                                                    <span className="sr-only">Tidak berhak menghapus</span>
+                                                )
                                             }
                                             title="Hapus gambar?"
                                             description={`Gambar “${row.alt || 'tanpa keterangan'}” akan dihapus permanen dari pustaka media.`}

@@ -6,7 +6,6 @@ $protectedRoutes = [
     'admin.categories.index',
     'admin.tags.index',
     'admin.pages.index',
-    'admin.media.index',
     'admin.ads.index',
     'admin.headline.index',
     'admin.users.index',
@@ -29,6 +28,10 @@ test('penulis hanya boleh mengakses modul redaksi dasar', function () use ($prot
 
     $this->actingAs($penulis)
         ->get(route('admin.articles.index'))
+        ->assertOk();
+
+    $this->actingAs($penulis)
+        ->get(route('admin.media.index'))
         ->assertOk();
 
     foreach ($protectedRoutes as $route) {

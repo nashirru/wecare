@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\Media;
 use App\Services\ImageUploadService;
 use App\Support\Pagination;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -50,11 +51,12 @@ class MediaController extends Controller
             ],
             'can' => [
                 'create' => $user !== null && Gate::forUser($user)->allows('create', Media::class),
+                'delete' => $user !== null && Gate::forUser($user)->allows('deleteAny', Media::class),
             ],
         ]);
     }
 
-    public function store(MediaStoreRequest $request): RedirectResponse
+    public function store(MediaStoreRequest $request): RedirectResponse|JsonResponse
     {
         $this->invalidatePublicCache();
         $file = $request->file('file');
@@ -66,7 +68,7 @@ class MediaController extends Controller
         $uploaded = $this->images->store($file);
         $alt = $request->string('alt')->toString();
 
-        Media::create([
+        $media = Media::create([
             'path' => $uploaded['path'],
             'alt' => $alt,
             'mime' => $uploaded['mime'],
@@ -78,6 +80,17 @@ class MediaController extends Controller
         ]);
 
         ActivityLog::record($this->userId(), 'media.unggah', $alt, $request->ip());
+
+        // Editor artikel mengunggah lewat fetch + Accept: application/json agar
+        // draf yang sedang ditulis tidak hilang. Respons JSON berisi media baru.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $media->id,
+                'url' => $media->url,
+                'alt' => $media->alt,
+            ], 201);
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Gambar berhasil diunggah.']);
 
         return back();

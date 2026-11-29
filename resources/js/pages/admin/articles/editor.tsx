@@ -1,8 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, ExternalLink, ImagePlus, Search, UploadCloud, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArticleEditor } from '@/components/admin/article-editor';
-import { ImageUpload } from '@/components/image-upload';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -65,6 +64,7 @@ type Props = {
     media: MediaOption[];
     statusOptions: StatusOption[];
     can: {
+        createMedia: boolean;
         update: boolean;
         publish: boolean;
         schedule: boolean;
@@ -81,7 +81,6 @@ type FormState = {
     category_id: string;
     tags: number[];
     featured_media_id: string;
-    featured_image: File | null;
     image_caption: string;
     status: string;
     published_at: string;
@@ -193,7 +192,6 @@ export default function AdminArticleEditor({
         category_id: post ? String(post.category_id) : (categories[0] ? String(categories[0].id) : ''),
         tags: post?.tags ?? [],
         featured_media_id: post?.featured_media_id != null ? String(post.featured_media_id) : 'none',
-        featured_image: null,
         image_caption: post?.image_caption ?? '',
         status: post?.status ?? 'draft',
         published_at: post?.published_at ?? '',
@@ -325,8 +323,110 @@ export default function AdminArticleEditor({
         );
     };
 
-    const selectedMedia = media.find((item) => String(item.id) === form.data.featured_media_id);
+    // Tag bisa berjumlah ratusan, jadi hanya tampilkan tag terpilih dan hasil
+    // pencarian, bukan seluruh daftar sebagai grid checkbox.
+    const [tagQuery, setTagQuery] = useState('');
+    const [tagPickerOpen, setTagPickerOpen] = useState(false);
     const tagsFull = form.data.tags.length >= 10;
+    const selectedTags = useMemo(
+        () =>
+            form.data.tags
+                .map((id) => tags.find((tag) => tag.id === id))
+                .filter((tag): tag is Option => tag !== undefined),
+        [form.data.tags, tags],
+    );
+    const tagResults = useMemo(() => {
+        const query = tagQuery.trim().toLowerCase();
+        const available = tags.filter((tag) => !form.data.tags.includes(tag.id));
+
+        if (query === '') {
+            return available.slice(0, 8);
+        }
+
+        return available
+            .filter((tag) => tag.name.toLowerCase().includes(query))
+            .slice(0, 8);
+    }, [tagQuery, tags, form.data.tags]);
+
+    // Media hasil unggahan baru ditambahkan ke daftar pilihan tanpa reload,
+    // lalu langsung dipilih sebagai gambar utama.
+    const [uploadedMedia, setUploadedMedia] = useState<MediaOption[]>([]);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
+
+    const mediaOptions = useMemo(() => [...uploadedMedia, ...media], [uploadedMedia, media]);
+    const selectedMedia = mediaOptions.find(
+        (item) => String(item.id) === form.data.featured_media_id,
+    );
+
+    const uploadImage = async (file: File) => {
+        if (readOnly) {
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            setUploadError('Berkas harus berupa gambar JPG, PNG, atau WebP.');
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setUploadError('Ukuran gambar maksimal 5 MB.');
+            return;
+        }
+
+        setUploadError(null);
+        setUploadingImage(true);
+
+        const body = new FormData();
+        body.append('file', file);
+        body.append('alt', form.data.title.trim() !== '' ? form.data.title : file.name);
+
+        try {
+            const response = await fetch(adminRoutes.media, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf_token,
+                    Accept: 'application/json',
+                },
+                body,
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    response.status === 422
+                        ? 'Gambar ditolak. Pastikan format JPG/PNG/WebP dan maksimal 5 MB.'
+                        : 'Gambar gagal diunggah.',
+                );
+            }
+
+            const result: unknown = await response.json();
+
+            if (typeof result !== 'object' || result === null) {
+                throw new Error('Respons unggah tidak valid.');
+            }
+
+            const uploaded = result as { id?: unknown; url?: unknown; alt?: unknown };
+
+            if (typeof uploaded.id !== 'number' || typeof uploaded.url !== 'string') {
+                throw new Error('Respons unggah tidak valid.');
+            }
+
+            setUploadedMedia((previous) => [
+                {
+                    id: uploaded.id as number,
+                    url: uploaded.url as string,
+                    alt: typeof uploaded.alt === 'string' ? uploaded.alt : null,
+                },
+                ...previous,
+            ]);
+            form.setData('featured_media_id', String(uploaded.id));
+        } catch (error) {
+            setUploadError(error instanceof Error ? error.message : 'Gambar gagal diunggah.');
+        } finally {
+            setUploadingImage(false);
+        }
+    };
 
     return (
         <>
@@ -453,32 +553,96 @@ export default function AdminArticleEditor({
 
                             <AdminFormField
                                 label="Tag"
-                                hint="Pilih maksimal 10 tag."
+                                hint="Pilih maksimal 10 tag. Ketik untuk mencari tag."
                                 error={form.errors.tags}
                             >
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                    {tags.map((tag) => {
-                                        const checked = form.data.tags.includes(tag.id);
-
-                                        return (
-                                            <div key={tag.id} className="flex items-center gap-2">
-                                                <Checkbox
-                                                    id={`article-tag-${tag.id}`}
-                                                    checked={checked}
-                                                    disabled={readOnly || (tagsFull && !checked)}
-                                                    onCheckedChange={(value) =>
-                                                        toggleTag(tag.id, value === true)
-                                                    }
-                                                />
-                                                <Label
-                                                    htmlFor={`article-tag-${tag.id}`}
-                                                    className="text-sm font-normal"
+                                <div className="space-y-3">
+                                    {selectedTags.length > 0 && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {selectedTags.map((tag) => (
+                                                <span
+                                                    key={tag.id}
+                                                    className="inline-flex items-center gap-1 rounded-full border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground"
                                                 >
                                                     {tag.name}
-                                                </Label>
+                                                    <button
+                                                        type="button"
+                                                        className="rounded-full p-0.5 hover:bg-background/60 disabled:opacity-50"
+                                                        disabled={readOnly}
+                                                        aria-label={`Hapus tag ${tag.name}`}
+                                                        onClick={() => toggleTag(tag.id, false)}
+                                                    >
+                                                        <X className="size-3" />
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {!readOnly && (
+                                        <div className="relative">
+                                            <div className="relative">
+                                                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                                <Input
+                                                    id="article-tag-search"
+                                                    type="search"
+                                                    className="pl-9"
+                                                    value={tagQuery}
+                                                    placeholder={
+                                                        tagsFull ? 'Batas 10 tag tercapai' : 'Cari tag…'
+                                                    }
+                                                    disabled={tagsFull || tags.length === 0}
+                                                    autoComplete="off"
+                                                    onFocus={() => setTagPickerOpen(true)}
+                                                    onBlur={() =>
+                                                        window.setTimeout(
+                                                            () => setTagPickerOpen(false),
+                                                            150,
+                                                        )
+                                                    }
+                                                    onChange={(event) => {
+                                                        setTagQuery(event.target.value);
+                                                        setTagPickerOpen(true);
+                                                    }}
+                                                />
                                             </div>
-                                        );
-                                    })}
+
+                                            {tagPickerOpen && !tagsFull && tagResults.length > 0 && (
+                                                <ul
+                                                    className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border bg-popover p-1 shadow-md"
+                                                    role="listbox"
+                                                >
+                                                    {tagResults.map((tag) => (
+                                                        <li key={tag.id}>
+                                                            <button
+                                                                type="button"
+                                                                className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                                                                // onMouseDown agar klik terjadi sebelum blur menutup daftar.
+                                                                onMouseDown={(event) => {
+                                                                    event.preventDefault();
+                                                                    toggleTag(tag.id, true);
+                                                                    setTagQuery('');
+                                                                    setTagPickerOpen(false);
+                                                                }}
+                                                            >
+                                                                {tag.name}
+                                                            </button>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+
+                                            {tagPickerOpen &&
+                                                !tagsFull &&
+                                                tagQuery.trim() !== '' &&
+                                                tagResults.length === 0 && (
+                                                    <p className="absolute z-20 mt-1 w-full rounded-md border bg-popover px-3 py-2 text-sm text-muted-foreground shadow-md">
+                                                        Tag “{tagQuery.trim()}” tidak ditemukan.
+                                                    </p>
+                                                )}
+                                        </div>
+                                    )}
+
                                     {tags.length === 0 && (
                                         <p className="text-sm text-muted-foreground">Belum ada tag.</p>
                                     )}
@@ -524,7 +688,7 @@ export default function AdminArticleEditor({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="none">Tanpa gambar</SelectItem>
-                                        {media.map((item) => (
+                                        {mediaOptions.map((item) => (
                                             <SelectItem key={item.id} value={String(item.id)}>
                                                 {item.alt || `Media #${item.id}`}
                                             </SelectItem>
@@ -533,17 +697,61 @@ export default function AdminArticleEditor({
                                 </Select>
                             </AdminFormField>
 
-                            <div className="rounded-md border p-3">
-                                <p className="mb-2 text-sm font-medium">Unggah gambar baru</p>
-                                <ImageUpload value={form.data.featured_image} onChange={(file) => form.setData('featured_image', file)} error={form.errors.featured_image} />
-                            </div>
-
                             {selectedMedia && (
                                 <img
                                     src={selectedMedia.url}
                                     alt={selectedMedia.alt ?? 'Gambar utama artikel'}
-                                    className="h-32 w-full rounded-md border object-cover"
+                                    className="h-40 w-full rounded-md border object-cover"
                                 />
+                            )}
+
+                            {!readOnly && can.createMedia && (
+                                <div className="rounded-md border border-dashed p-3">
+                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-medium">Unggah gambar baru</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                JPG, PNG, atau WebP maksimal 5 MB. Gambar langsung
+                                                tersimpan di pustaka media.
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="shrink-0"
+                                            disabled={uploadingImage}
+                                            onClick={() => fileInput.current?.click()}
+                                        >
+                                            {uploadingImage ? (
+                                                <UploadCloud className="animate-pulse" />
+                                            ) : (
+                                                <ImagePlus />
+                                            )}
+                                            {uploadingImage ? 'Mengunggah…' : 'Pilih gambar'}
+                                        </Button>
+                                        <input
+                                            ref={fileInput}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={(event) => {
+                                                const file = event.target.files?.[0];
+
+                                                if (file) {
+                                                    void uploadImage(file);
+                                                }
+
+                                                event.target.value = '';
+                                            }}
+                                        />
+                                    </div>
+                                    {uploadError && (
+                                        <p className="mt-2 text-xs text-destructive">
+                                            {uploadError}
+                                        </p>
+                                    )}
+                                </div>
                             )}
 
                             <AdminFormField
