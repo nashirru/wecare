@@ -1,0 +1,55 @@
+name: Deploy Laravel ke Jagoan Hosting
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Pastikan job tidak berjalan lebih dari 10 menit agar tidak hang
+    timeout-minutes: 10
+
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Assets
+        run: npm run build
+
+      - name: 📂 Sync files
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          # Daftar file/folder yang tidak perlu diupload
+          exclude: |
+            node_modules/**
+            .git/**
+            .github/**
+            README.md
+            .env
+      - name: Discord notification
+        if: always() # step ini tetap jalan meski gagal
+        uses: Ilshidur/action-discord@master
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_USERNAME: "GitHub Actions Bot"
+          DISCORD_AVATAR: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png"
+        with:
+          args: |
+            🚀 **Deploy status untuk ${{ github.repository }}**
+            Branch: `${{ github.ref_name }}`
+            Commit: [${{ github.sha }}](https://github.com/${{ github.repository }}/commit/${{ github.sha }})
+            Status: **${{ job.status }}**

@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             PageSeeder::class,
             SettingSeeder::class,
+            UserSeeder::class
         ]);
     }
 }

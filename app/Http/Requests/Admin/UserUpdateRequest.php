@@ -28,7 +28,7 @@ class UserUpdateRequest extends FormRequest
             'role' => ['required', 'string', Rule::in(['admin', 'redaktur', 'penulis'])],
             'password' => ['nullable', 'string', 'min:12', 'confirmed'],
             'is_active' => ['nullable', 'boolean'],
-            'avatar' => ['nullable', 'string', 'max:255'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 }

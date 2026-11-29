@@ -13,7 +13,8 @@ Route::prefix('redaksi')->group(function (): void {
         Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
 
-    Route::middleware(['auth', 'verified'])->group(function (): void {
+    // Local dev has no SMTP; keep email verification enforced outside local.
+    Route::middleware(app()->isLocal() ? ['auth'] : ['auth', 'verified'])->group(function (): void {
         Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
         Route::get('settings/security', [SecurityController::class, 'edit'])

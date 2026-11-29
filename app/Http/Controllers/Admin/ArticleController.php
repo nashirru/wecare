@@ -17,6 +17,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\ContentSanitizerService;
+use App\Services\ImageUploadService;
 use App\Services\GamblingKeywordService;
 use App\Services\SlugService;
 use App\Support\Pagination;
@@ -38,6 +39,7 @@ class ArticleController extends Controller
         private readonly ContentSanitizerService $sanitizer,
         private readonly GamblingKeywordService $gambling,
         private readonly SlugService $slugs,
+        private readonly ImageUploadService $images,
     ) {}
 
     public function index(ArticleIndexRequest $request): Response
@@ -95,6 +97,21 @@ class ArticleController extends Controller
             'post' => null,
             ...$this->editorOptions($request, null),
         ]);
+    }
+
+    private function featuredMediaId(Request $request): ?int
+    {
+        if ($request->hasFile('featured_image')) {
+            $uploaded = $this->images->store($request->file('featured_image'));
+
+            return Media::create([
+                'path' => $uploaded['path'], 'alt' => $request->string('image_caption')->toString(),
+                'mime' => $uploaded['mime'], 'size' => $uploaded['size'], 'width' => $uploaded['width'],
+                'height' => $uploaded['height'], 'variants' => $uploaded['variants'], 'uploaded_by' => $this->userId(),
+            ])->id;
+        }
+
+        return $request->input('featured_media_id') !== null ? $request->integer('featured_media_id') : null;
     }
 
     public function store(ArticleStoreRequest $request): RedirectResponse

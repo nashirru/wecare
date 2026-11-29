@@ -17,7 +17,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('redaksi')
-    ->middleware(['auth', 'verified', EnsureUserIsActive::class, EnsureTwoFactorIsEnabled::class])
+    ->middleware(['auth', EnsureUserIsActive::class])
     ->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 

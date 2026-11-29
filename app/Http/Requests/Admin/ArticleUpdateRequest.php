@@ -31,6 +31,7 @@ class ArticleUpdateRequest extends FormRequest
             'tags' => ['nullable', 'array', 'max:10'],
             'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
             'featured_media_id' => ['nullable', 'integer', 'exists:media,id'],
+            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'image_caption' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'string', Rule::in(['draft', 'review', 'scheduled', 'published'])],
             'published_at' => ['nullable', 'date'],

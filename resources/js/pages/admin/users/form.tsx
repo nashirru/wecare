@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ImageUpload } from '@/components/image-upload';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,7 +43,7 @@ type FormState = {
     password: string;
     password_confirmation: string;
     is_active: boolean;
-    avatar: string;
+    avatar: File | string | null;
 };
 
 function AdminPageHeader({
@@ -103,7 +104,7 @@ export default function AdminUserForm({ user, roles }: Props) {
         password: '',
         password_confirmation: '',
         is_active: user?.is_active ?? true,
-        avatar: user?.avatar ?? '',
+        avatar: user?.avatar ?? null,
     });
 
     const generalError = (form.errors as Record<string, string | undefined>).user;
@@ -113,7 +114,7 @@ export default function AdminUserForm({ user, roles }: Props) {
 
         form.transform(() => ({
             ...form.data,
-            avatar: form.data.avatar.trim() === '' ? null : form.data.avatar.trim(),
+            avatar: form.data.avatar,
             password: form.data.password === '' ? null : form.data.password,
             password_confirmation:
                 form.data.password_confirmation === '' ? null : form.data.password_confirmation,
@@ -219,18 +220,13 @@ export default function AdminUserForm({ user, roles }: Props) {
 
                                 <AdminFormField
                                     label="Avatar"
-                                    htmlFor="user-avatar"
-                                    hint="Opsional. Isi URL atau path gambar profil."
+                                    hint="Opsional."
                                     error={form.errors.avatar}
                                 >
-                                    <Input
-                                        id="user-avatar"
+                                    <ImageUpload
                                         value={form.data.avatar}
-                                        maxLength={255}
-                                        placeholder="/storage/avatar.jpg"
-                                        onChange={(event) =>
-                                            form.setData('avatar', event.target.value)
-                                        }
+                                        onChange={(file) => form.setData('avatar', file)}
+                                        error={form.errors.avatar}
                                     />
                                 </AdminFormField>
                             </div>

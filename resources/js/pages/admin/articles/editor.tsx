@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArticleEditor } from '@/components/admin/article-editor';
+import { ImageUpload } from '@/components/image-upload';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -80,6 +81,7 @@ type FormState = {
     category_id: string;
     tags: number[];
     featured_media_id: string;
+    featured_image: File | null;
     image_caption: string;
     status: string;
     published_at: string;
@@ -191,6 +193,7 @@ export default function AdminArticleEditor({
         category_id: post ? String(post.category_id) : (categories[0] ? String(categories[0].id) : ''),
         tags: post?.tags ?? [],
         featured_media_id: post?.featured_media_id != null ? String(post.featured_media_id) : 'none',
+        featured_image: null,
         image_caption: post?.image_caption ?? '',
         status: post?.status ?? 'draft',
         published_at: post?.published_at ?? '',
@@ -503,7 +506,7 @@ export default function AdminArticleEditor({
                     <Card>
                         <CardHeader className="p-4 pb-0">
                             <CardTitle className="text-base">Gambar utama</CardTitle>
-                            <CardDescription>Pilih gambar dari pustaka media.</CardDescription>
+                            <CardDescription>Pilih dari pustaka media atau unggah gambar baru.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4 p-4">
                             <AdminFormField
@@ -529,6 +532,11 @@ export default function AdminArticleEditor({
                                     </SelectContent>
                                 </Select>
                             </AdminFormField>
+
+                            <div className="rounded-md border p-3">
+                                <p className="mb-2 text-sm font-medium">Unggah gambar baru</p>
+                                <ImageUpload value={form.data.featured_image} onChange={(file) => form.setData('featured_image', file)} error={form.errors.featured_image} />
+                            </div>
 
                             {selectedMedia && (
                                 <img

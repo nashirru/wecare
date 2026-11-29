@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2, Users as UsersIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Pagination, type PaginationMeta } from '@/components/ui/pagination';
@@ -26,6 +27,7 @@ type UserRow = {
     name: string;
     slug: string;
     email: string;
+    avatar: string | null;
     role: string;
     is_active: boolean;
     posts_count: number;
@@ -72,6 +74,21 @@ function AdminEmptyState({ action }: { action?: ReactNode }) {
             </div>
             {action}
         </div>
+    );
+}
+
+function UserAvatar({ user }: { user: Pick<UserRow, 'name' | 'avatar'> }) {
+    const src = user.avatar
+        ? user.avatar.startsWith('/') || user.avatar.startsWith('http')
+            ? user.avatar
+            : `/storage/${user.avatar}`
+        : undefined;
+
+    return (
+        <Avatar>
+            <AvatarImage src={src} alt={`Avatar ${user.name}`} />
+            <AvatarFallback>{user.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
     );
 }
 
@@ -162,11 +179,14 @@ export default function AdminUsersIndex({ users, roles }: Props) {
                                 {rows.map((row) => (
                                     <div key={row.id} className="space-y-3 p-4">
                                         <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0">
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <UserAvatar user={row} />
+                                                <div className="min-w-0">
                                                 <p className="truncate text-sm font-medium">{row.name}</p>
                                                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                                                     {row.email}
                                                 </p>
+                                                </div>
                                             </div>
                                             <Badge variant={row.is_active ? 'default' : 'secondary'}>
                                                 {row.is_active ? 'Aktif' : 'Nonaktif'}
@@ -191,7 +211,7 @@ export default function AdminUsersIndex({ users, roles }: Props) {
                                 <Table className="min-w-[720px]">
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Nama</TableHead>
+                                            <TableHead>Pengguna</TableHead>
                                             <TableHead>Email</TableHead>
                                             <TableHead>Peran</TableHead>
                                             <TableHead>Status</TableHead>
@@ -203,7 +223,9 @@ export default function AdminUsersIndex({ users, roles }: Props) {
                                         {rows.map((row) => (
                                             <TableRow key={row.id}>
                                                 <TableCell>
-                                                    <div className="flex min-w-0 flex-col gap-1">
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <UserAvatar user={row} />
+                                                        <div className="flex min-w-0 flex-col gap-1">
                                                         <Link
                                                             href={adminRoutes.userEdit(row.id)}
                                                             className="max-w-48 truncate text-sm font-medium hover:underline"
@@ -213,6 +235,7 @@ export default function AdminUsersIndex({ users, roles }: Props) {
                                                         <span className="max-w-48 truncate text-xs text-muted-foreground">
                                                             /{row.slug}
                                                         </span>
+                                                        </div>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="max-w-56 truncate text-sm">

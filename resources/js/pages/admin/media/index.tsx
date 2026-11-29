@@ -8,9 +8,10 @@ import {
     UploadCloud,
     X,
 } from 'lucide-react';
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { ImageUpload } from '@/components/image-upload';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
@@ -103,7 +104,6 @@ export default function AdminMediaIndex({ media, filters, can }: Props) {
     const [editing, setEditing] = useState<MediaRow | null>(null);
     const [altDraft, setAltDraft] = useState('');
     const [deleteId, setDeleteId] = useState<number | null>(null);
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const upload = useForm<UploadState>({ file: null, alt: '' });
     const rows = media.data;
@@ -135,9 +135,6 @@ export default function AdminMediaIndex({ media, filters, can }: Props) {
             onSuccess: () => {
                 upload.reset();
 
-                if (fileInputRef.current) {
-                    fileInputRef.current.value = '';
-                }
             },
         });
     };
@@ -196,25 +193,11 @@ export default function AdminMediaIndex({ media, filters, can }: Props) {
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div className="min-w-0 space-y-1.5">
                                         <Label htmlFor="media-file">Berkas gambar</Label>
-                                        <Input
-                                            id="media-file"
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept="image/jpeg,image/png,image/webp"
-                                            onChange={(event) =>
-                                                upload.setData('file', event.target.files?.[0] ?? null)
-                                            }
+                                        <ImageUpload
+                                            value={upload.data.file}
+                                            onChange={(file) => upload.setData('file', file)}
+                                            error={upload.errors.file}
                                         />
-                                        {upload.data.file && (
-                                            <p className="truncate text-xs text-muted-foreground">
-                                                Dipilih: {upload.data.file.name}
-                                            </p>
-                                        )}
-                                        {upload.errors.file && (
-                                            <p className="text-xs text-destructive">
-                                                {upload.errors.file}
-                                            </p>
-                                        )}
                                     </div>
 
                                     <div className="min-w-0 space-y-1.5">

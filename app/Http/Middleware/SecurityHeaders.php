@@ -40,8 +40,24 @@ class SecurityHeaders
 
     private function policy(): string
     {
-        $dev = app()->environment('local') ? ' http://localhost:5173 ws://localhost:5173' : '';
+        $dev = app()->environment('local')
+            ? ' http://127.0.0.1:5173 ws://127.0.0.1:5173'
+            : '';
 
+        // $directives = [
+        //     "default-src 'self'",
+        //     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com{$dev}",
+        //     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com{$dev}",
+        //     "font-src 'self' data: https://fonts.gstatic.com",
+        //     "img-src 'self' data: blob: https:",
+        //     "connect-src 'self' https://www.google-analytics.com https://www.googletagmanager.com{$dev}",
+        //     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+        //     "media-src 'self' https:",
+        //     "object-src 'none'",
+        //     "base-uri 'self'",
+        //     "form-action 'self'",
+        //     "frame-ancestors 'self'",
+        // ];
         $directives = [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com{$dev}",

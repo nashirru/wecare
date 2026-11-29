@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\UserStoreRequest;
 use App\Http\Requests\Admin\UserUpdateRequest;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\ImageUploadService;
 use App\Support\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ use Inertia\Response;
 class UserController extends Controller
 {
     use InvalidatesPublicCache;
+
+    public function __construct(private readonly ImageUploadService $images) {}
 
     public function index(UserIndexRequest $request): Response
     {
@@ -43,6 +46,7 @@ class UserController extends Controller
                 'name' => $user->name,
                 'slug' => $user->slug,
                 'email' => $user->email,
+                'avatar' => $user->avatar,
                 'role' => $user->role->value,
                 'is_active' => (bool) $user->is_active,
                 'posts_count' => (int) $user->posts_count,
@@ -72,7 +76,9 @@ class UserController extends Controller
             'role' => UserRole::from($request->string('role')->toString()),
             'password' => $request->string('password')->toString(),
             'is_active' => $request->boolean('is_active'),
-            'avatar' => $request->filled('avatar') ? $request->string('avatar')->toString() : null,
+            'avatar' => $request->hasFile('avatar')
+                ? $this->images->store($request->file('avatar'))['path']
+                : null,
             // Admin yang membuat akun sekaligus memverifikasi emailnya; tanpa ini
             // middleware "verified" akan menolak user masuk ke /redaksi.
             'email_verified_at' => now(),
@@ -111,7 +117,9 @@ class UserController extends Controller
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
             'role' => UserRole::from($request->string('role')->toString()),
-            'avatar' => $request->filled('avatar') ? $request->string('avatar')->toString() : null,
+            'avatar' => $request->hasFile('avatar')
+                ? $this->images->store($request->file('avatar'))['path']
+                : $user->avatar,
         ];
 
         if ($request->has('is_active')) {
