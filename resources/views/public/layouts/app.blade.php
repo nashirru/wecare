@@ -118,9 +118,9 @@
                     <a href="{{ route('home') }}" class="flex items-center gap-3 group">
                         <img src="{{ ($siteLogo ?? null)?->url ?? '/images/logo-wecare.svg' }}"
                              alt="Logo {{ $siteSettings['site_name'] ?? 'Wecare Jatim' }}"
-                             width="180"
-                             height="48"
-                             class="h-11 sm:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:bg-white dark:px-2 dark:py-1 dark:rounded-lg">
+                             width="220"
+                             height="60"
+                             class="h-14 sm:h-16 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:bg-white dark:px-2 dark:py-1 dark:rounded-lg">
                         <div class="hidden sm:block border-l-2 border-brand-red pl-3">
                             <span class="block text-[11px] font-bold uppercase tracking-widest text-brand-red">Portal Berita</span>
                             <span class="block text-sm font-serif italic text-slate-600 dark:text-slate-300">{{ $siteSettings['site_tagline'] ?? 'Inspirasi Jawa Timur' }}</span>
@@ -387,7 +387,7 @@
                              width="160"
                              height="44"
                              loading="lazy"
-                             class="h-11 w-auto object-contain">
+                             class="h-14 w-auto object-contain">
                     </div>
                     <p class="text-sm text-slate-300 font-serif italic">"{{ $siteSettings['site_tagline'] ?? 'Inspirasi Jawa Timur' }}"</p>
                     <div class="text-xs text-slate-400 space-y-1.5 leading-relaxed">
