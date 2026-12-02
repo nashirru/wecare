@@ -216,7 +216,13 @@ export default function AdminAdForm({ ad, media, slots }: Props) {
                                         onValueChange={(value) => form.setData('slot', value)}
                                     >
                                         <SelectTrigger id="ad-slot" className="w-full">
-                                            <SelectValue placeholder="Pilih slot" />
+                                            {/* Label ditulis sendiri: SelectValue milik Radix
+                                                kosong saat nilai awal di-set sebelum item ter-mount. */}
+                                            <span className="truncate">
+                                                {form.data.slot
+                                                    ? slotLabel(form.data.slot)
+                                                    : 'Pilih slot'}
+                                            </span>
                                         </SelectTrigger>
                                         <SelectContent>
                                             {availableSlots.map((slot) => (
