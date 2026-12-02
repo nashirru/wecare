@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
-import { type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, ImagePlus, UploadCloud, X } from 'lucide-react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,6 +42,7 @@ type Props = {
 type FormState = {
     slot: string;
     media_id: string;
+    banner: File | null;
     url: string;
     is_active: boolean;
     starts_at: string;
@@ -124,20 +125,43 @@ export default function AdminAdForm({ ad, media, slots }: Props) {
     const form = useForm<FormState>({
         slot: ad?.slot ?? availableSlots[0] ?? 'header',
         media_id: ad?.media_id != null ? String(ad.media_id) : '',
+        banner: null,
         url: ad?.url ?? '',
         is_active: ad?.is_active ?? false,
         starts_at: ad?.starts_at ?? '',
         ends_at: ad?.ends_at ?? '',
     });
 
+    const fileInput = useRef<HTMLInputElement>(null);
+    const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+
+    const selectBanner = (file?: File) => {
+        if (!file || !file.type.startsWith('image/')) {
+            return;
+        }
+
+        setBannerPreview(URL.createObjectURL(file));
+        form.setData('banner', file);
+        // Unggahan baru menggantikan pilihan dari pustaka media.
+        form.setData('media_id', '');
+    };
+
+    const clearBanner = () => {
+        setBannerPreview(null);
+        form.setData('banner', null);
+    };
+
+    const selectedMedia = media.find((item) => String(item.id) === form.data.media_id);
+    const currentBannerUrl = bannerPreview ?? selectedMedia?.url ?? null;
+
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        form.transform(() => ({
-            ...form.data,
-            media_id: form.data.media_id === '' ? null : Number(form.data.media_id),
-            starts_at: form.data.starts_at === '' ? null : form.data.starts_at,
-            ends_at: form.data.ends_at === '' ? null : form.data.ends_at,
+        form.transform((data) => ({
+            ...data,
+            media_id: data.media_id === '' ? null : Number(data.media_id),
+            starts_at: data.starts_at === '' ? null : data.starts_at,
+            ends_at: data.ends_at === '' ? null : data.ends_at,
         }));
 
         const options = { preserveScroll: true };
@@ -207,27 +231,91 @@ export default function AdminAdForm({ ad, media, slots }: Props) {
                                 <AdminFormField
                                     label="Gambar banner"
                                     htmlFor="ad-media"
-                                    hint="Opsional. Kosongkan jika iklan hanya berupa tautan."
-                                    error={form.errors.media_id}
+                                    hint="Unggah langsung atau pilih dari pustaka media."
+                                    error={form.errors.banner ?? form.errors.media_id}
+                                    className="sm:col-span-2"
                                 >
-                                    <Select
-                                        value={form.data.media_id || 'none'}
-                                        onValueChange={(value) =>
-                                            form.setData('media_id', value === 'none' ? '' : value)
-                                        }
-                                    >
-                                        <SelectTrigger id="ad-media" className="w-full">
-                                            <SelectValue placeholder="Tanpa gambar" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="none">Tanpa gambar</SelectItem>
-                                            {media.map((item) => (
-                                                <SelectItem key={item.id} value={String(item.id)}>
-                                                    {item.alt || `Gambar #${item.id}`}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="space-y-3">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => fileInput.current?.click()}
+                                            >
+                                                <ImagePlus />
+                                                Unggah gambar
+                                            </Button>
+                                            <input
+                                                ref={fileInput}
+                                                type="file"
+                                                accept="image/jpeg,image/png,image/webp"
+                                                className="hidden"
+                                                onChange={(event) => {
+                                                    selectBanner(event.target.files?.[0]);
+                                                    event.target.value = '';
+                                                }}
+                                            />
+                                            {form.data.banner && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={clearBanner}
+                                                >
+                                                    <X />
+                                                    Batalkan unggahan
+                                                </Button>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label
+                                                htmlFor="ad-media"
+                                                className="text-xs text-muted-foreground"
+                                            >
+                                                Atau pilih dari pustaka media
+                                            </Label>
+                                            <Select
+                                                value={form.data.media_id || 'none'}
+                                                onValueChange={(value) =>
+                                                    form.setData(
+                                                        'media_id',
+                                                        value === 'none' ? '' : value,
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger id="ad-media" className="w-full">
+                                                    <SelectValue placeholder="Tanpa gambar" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="none">Tanpa gambar</SelectItem>
+                                                    {media.map((item) => (
+                                                        <SelectItem key={item.id} value={String(item.id)}>
+                                                            {item.alt || `Gambar #${item.id}`}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+
+                                        {currentBannerUrl && (
+                                            <div className="overflow-hidden rounded-md border bg-muted">
+                                                <img
+                                                    src={currentBannerUrl}
+                                                    alt="Pratinjau banner iklan"
+                                                    className="mx-auto max-h-40 w-auto object-contain"
+                                                />
+                                            </div>
+                                        )}
+
+                                        {form.data.banner && (
+                                            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                <UploadCloud className="size-3.5" />
+                                                Unggahan baru akan dipakai saat disimpan.
+                                            </p>
+                                        )}
+                                    </div>
                                 </AdminFormField>
 
                                 <AdminFormField

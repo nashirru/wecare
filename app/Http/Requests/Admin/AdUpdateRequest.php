@@ -22,6 +22,7 @@ class AdUpdateRequest extends FormRequest
         return [
             'slot' => ['required', 'string', 'max:50'],
             'media_id' => ['nullable', 'integer', 'exists:media,id'],
+            'banner' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'url' => ['nullable', 'url', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
             'starts_at' => ['nullable', 'date'],

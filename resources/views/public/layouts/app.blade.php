@@ -198,6 +198,15 @@
         </div>
     </header>
 
+    {{-- SLOT IKLAN HEADER (di bawah header utama, di atas navbar) --}}
+    @if(isset($headerAd) && $headerAd?->media)
+        <div class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+            <div class="py-3">
+                @include('public.partials.ad-header', ['ad' => $headerAd])
+            </div>
+        </div>
+    @endif
+
     {{-- 3. NAVBAR STICKY DENGAN DROPDOWN (DESKTOP) & SCROLL CEPAT (MOBILE) --}}
     <nav aria-label="Navigasi Utama" class="sticky top-0 z-40 bg-brand-red text-white shadow-md border-b border-red-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -375,6 +384,13 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         @yield('content')
     </main>
+
+    {{-- SLOT IKLAN FOOTER (di atas footer utama) --}}
+    @if(isset($footerAd) && $footerAd?->media)
+        <div class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+            @include('public.partials.ad-footer', ['ad' => $footerAd])
+        </div>
+    @endif
 
     {{-- FOOTER LENGKAP --}}
     <footer class="bg-brand-navy text-slate-300 border-t-4 border-brand-red mt-14">

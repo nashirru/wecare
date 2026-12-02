@@ -39,7 +39,10 @@ class PublicPortalService
                     ->all(),
                 'tickerPosts' => EloquentPayload::collection($this->tickerPosts()),
                 'popularPosts' => EloquentPayload::collection($this->popularPosts()),
-                'sidebarAd' => EloquentPayload::nullableModel($this->sidebarAd()),
+                'sidebarAd' => EloquentPayload::nullableModel($this->slotAd('sidebar_top')),
+                'sidebarBottomAd' => EloquentPayload::nullableModel($this->slotAd('sidebar_bottom')),
+                'headerAd' => EloquentPayload::nullableModel($this->slotAd('header')),
+                'footerAd' => EloquentPayload::nullableModel($this->slotAd('footer')),
                 'footerCategories' => EloquentPayload::collection($this->footerCategories()),
                 'footerPages' => EloquentPayload::collection($this->footerPages()),
             ];
@@ -49,6 +52,9 @@ class PublicPortalService
         $grouped = $this->asArray($payload['groupedMenuCategories'] ?? null);
         $logo = $payload['siteLogo'] ?? null;
         $sidebarAd = $payload['sidebarAd'] ?? null;
+        $sidebarBottomAd = $payload['sidebarBottomAd'] ?? null;
+        $headerAd = $payload['headerAd'] ?? null;
+        $footerAd = $payload['footerAd'] ?? null;
 
         return [
             'siteSettings' => $siteSettings,
@@ -63,6 +69,9 @@ class PublicPortalService
             'tickerPosts' => EloquentPayload::toCollection($this->asArray($payload['tickerPosts'] ?? null), Post::class),
             'popularPosts' => EloquentPayload::toCollection($this->asArray($payload['popularPosts'] ?? null), Post::class),
             'sidebarAd' => EloquentPayload::toNullableModel(is_array($sidebarAd) ? $sidebarAd : null, Ad::class),
+            'sidebarBottomAd' => EloquentPayload::toNullableModel(is_array($sidebarBottomAd) ? $sidebarBottomAd : null, Ad::class),
+            'headerAd' => EloquentPayload::toNullableModel(is_array($headerAd) ? $headerAd : null, Ad::class),
+            'footerAd' => EloquentPayload::toNullableModel(is_array($footerAd) ? $footerAd : null, Ad::class),
             'footerCategories' => EloquentPayload::toCollection($this->asArray($payload['footerCategories'] ?? null), Category::class),
             'footerPages' => EloquentPayload::toCollection($this->asArray($payload['footerPages'] ?? null), Page::class),
         ];
@@ -179,11 +188,14 @@ class PublicPortalService
             ->get();
     }
 
-    private function sidebarAd(): ?Ad
+    /**
+     * Iklan aktif terbaru untuk satu slot (header, sidebar_top, sidebar_bottom, footer).
+     */
+    private function slotAd(string $slot): ?Ad
     {
         return Ad::query()
             ->active()
-            ->where('slot', 'sidebar_top')
+            ->where('slot', $slot)
             ->with('media')
             ->latest('id')
             ->first();

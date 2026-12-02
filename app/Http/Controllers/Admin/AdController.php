@@ -10,9 +10,11 @@ use App\Http\Requests\Admin\AdUpdateRequest;
 use App\Models\ActivityLog;
 use App\Models\Ad;
 use App\Models\Media;
+use App\Services\ImageUploadService;
 use DateTimeInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +22,8 @@ use Inertia\Response;
 class AdController extends Controller
 {
     use InvalidatesPublicCache;
+
+    public function __construct(private readonly ImageUploadService $images) {}
 
     /** @var list<string> */
     private const SLOTS = ['header', 'sidebar_top', 'sidebar_bottom', 'footer'];
@@ -50,7 +54,7 @@ class AdController extends Controller
 
         Ad::create([
             'slot' => $slot,
-            'media_id' => $request->input('media_id') !== null ? $request->integer('media_id') : null,
+            'media_id' => $this->bannerMediaId($request),
             'url' => $request->filled('url') ? $request->string('url')->toString() : null,
             'is_active' => $request->boolean('is_active'),
             'starts_at' => $request->date('starts_at'),
@@ -81,7 +85,7 @@ class AdController extends Controller
 
         $ad->update([
             'slot' => $slot,
-            'media_id' => $request->input('media_id') !== null ? $request->integer('media_id') : null,
+            'media_id' => $this->bannerMediaId($request),
             'url' => $request->filled('url') ? $request->string('url')->toString() : null,
             'is_active' => $request->boolean('is_active'),
             'starts_at' => $request->date('starts_at'),
@@ -175,6 +179,43 @@ class AdController extends Controller
                 'alt' => $media->alt,
             ])
             ->all());
+    }
+
+    /**
+     * Banner bisa dipilih dari pustaka media atau diunggah langsung. Unggahan
+     * langsung disimpan sebagai Media baru (WebP + varian) agar ikut terkelola.
+     */
+    private function bannerMediaId(Request $request): ?int
+    {
+        if ($request->hasFile('banner')) {
+            $file = $request->file('banner');
+
+            if (! $file instanceof UploadedFile) {
+                return null;
+            }
+
+            $uploaded = $this->images->store($file);
+            $alt = 'Iklan '.match ($slot = $request->string('slot')->toString()) {
+                'header' => 'header',
+                'sidebar_top' => 'sidebar atas',
+                'sidebar_bottom' => 'sidebar bawah',
+                'footer' => 'footer',
+                default => $slot,
+            };
+
+            return Media::create([
+                'path' => $uploaded['path'],
+                'alt' => $alt,
+                'mime' => $uploaded['mime'],
+                'size' => $uploaded['size'],
+                'width' => $uploaded['width'],
+                'height' => $uploaded['height'],
+                'variants' => $uploaded['variants'],
+                'uploaded_by' => $this->userId(),
+            ])->id;
+        }
+
+        return $request->input('media_id') !== null ? $request->integer('media_id') : null;
     }
 
     private function formatDate(DateTimeInterface|string|null $value): ?string

@@ -75,5 +75,28 @@
             <span class="block text-[10px] text-slate-400 mt-2">Slot Banner 300&times;250 px</span>
         </div>
     @endif
+    {{-- Slot Iklan Bawah: tampil hanya jika diisi --}}
+    @if(isset($sidebarBottomAd) && $sidebarBottomAd?->media)
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-xs border border-slate-200 dark:border-slate-800 text-center">
+            <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Iklan &amp; Mitra</span>
+            @if($sidebarBottomAd->url)
+                <a href="{{ $sidebarBottomAd->url }}" target="_blank" rel="noopener nofollow" class="block overflow-hidden rounded-xl">
+                    <img src="{{ $sidebarBottomAd->media->url }}"
+                         alt="{{ $sidebarBottomAd->media->alt }}"
+                         width="{{ $sidebarBottomAd->media->width ?? 300 }}"
+                         height="{{ $sidebarBottomAd->media->height ?? 250 }}"
+                         loading="lazy"
+                         class="w-full h-auto object-cover rounded-xl">
+                </a>
+            @else
+                <img src="{{ $sidebarBottomAd->media->url }}"
+                     alt="{{ $sidebarBottomAd->media->alt }}"
+                     width="{{ $sidebarBottomAd->media->width ?? 300 }}"
+                     height="{{ $sidebarBottomAd->media->height ?? 250 }}"
+                     loading="lazy"
+                     class="w-full h-auto object-cover rounded-xl">
+            @endif
+        </div>
+    @endif
 </aside>
 
