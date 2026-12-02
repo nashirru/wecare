@@ -2,6 +2,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { validateImageFile } from '@/lib/image-upload';
 
 type Props = {
     value?: File | string | null;
@@ -13,6 +14,7 @@ export function ImageUpload({ value, onChange, error }: Props) {
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
+    const [selectionError, setSelectionError] = useState<string | null>(null);
     const preview = value instanceof File
         ? URL.createObjectURL(value)
         : value
@@ -22,7 +24,20 @@ export function ImageUpload({ value, onChange, error }: Props) {
           : null;
 
     const select = (file?: File) => {
-        if (file?.type.startsWith('image/')) onChange(file);
+        if (!file) {
+            return;
+        }
+
+        const problem = validateImageFile(file);
+
+        if (problem) {
+            setSelectionError(problem);
+            onChange(null);
+            return;
+        }
+
+        setSelectionError(null);
+        onChange(file);
     };
 
     const drop = (event: DragEvent<HTMLDivElement>) => {
@@ -58,7 +73,11 @@ export function ImageUpload({ value, onChange, error }: Props) {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="hidden"
-                    onChange={(event) => select(event.target.files?.[0])}
+                    onChange={(event) => {
+                        select(event.target.files?.[0]);
+                        // Reset agar berkas yang sama bisa dipilih ulang.
+                        event.target.value = '';
+                    }}
                 />
             </div>
             {value && (
@@ -67,6 +86,11 @@ export function ImageUpload({ value, onChange, error }: Props) {
                 </Button>
             )}
             {error && <p className="text-xs text-destructive">{error}</p>}
+            {!error && selectionError && (
+                <p className="text-xs text-destructive" role="alert">
+                    {selectionError}
+                </p>
+            )}
         </div>
     );
 }

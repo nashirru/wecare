@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/input-error';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { adminRoutes } from '@/lib/admin-routes';
+import { validateImageFile } from '@/lib/image-upload';
 
 type Option = {
     id: number;
@@ -365,13 +366,10 @@ export default function AdminArticleEditor({
             return;
         }
 
-        if (!file.type.startsWith('image/')) {
-            setUploadError('Berkas harus berupa gambar JPG, PNG, atau WebP.');
-            return;
-        }
+        const problem = validateImageFile(file);
 
-        if (file.size > 5 * 1024 * 1024) {
-            setUploadError('Ukuran gambar maksimal 5 MB.');
+        if (problem) {
+            setUploadError(problem);
             return;
         }
 

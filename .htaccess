@@ -1,0 +1,24 @@
+# Konfigurasi server untuk hosting Jagoan Hosting (Apache).
+# Pasangan dengan .user.ini: kalau PHP berjalan sebagai mod_php (bukan FPM),
+# .user.ini diabaikan sehingga batas unggah perlu disetel di sini.
+
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Arahkan semua permintaan ke folder public/ agar tidak ada yang bisa
+    # membuka file .env, storage, atau kode sumber langsung.
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Batas unggah gambar iklan/artikel (aplikasi membatasi 5 MB).
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 10M
+    php_value memory_limit 256M
+    php_value max_execution_time 120
+</IfModule>

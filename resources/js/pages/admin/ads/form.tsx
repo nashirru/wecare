@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { adminRoutes } from '@/lib/admin-routes';
+import { validateImageFile } from '@/lib/image-upload';
 
 type MediaOption = {
     id: number;
@@ -134,12 +135,21 @@ export default function AdminAdForm({ ad, media, slots }: Props) {
 
     const fileInput = useRef<HTMLInputElement>(null);
     const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+    const [bannerError, setBannerError] = useState<string | null>(null);
 
     const selectBanner = (file?: File) => {
-        if (!file || !file.type.startsWith('image/')) {
+        if (!file) {
             return;
         }
 
+        const problem = validateImageFile(file);
+
+        if (problem) {
+            setBannerError(problem);
+            return;
+        }
+
+        setBannerError(null);
         setBannerPreview(URL.createObjectURL(file));
         form.setData('banner', file);
         // Unggahan baru menggantikan pilihan dari pustaka media.
@@ -148,6 +158,7 @@ export default function AdminAdForm({ ad, media, slots }: Props) {
 
     const clearBanner = () => {
         setBannerPreview(null);
+        setBannerError(null);
         form.setData('banner', null);
     };
 
@@ -238,7 +249,7 @@ export default function AdminAdForm({ ad, media, slots }: Props) {
                                     label="Gambar banner"
                                     htmlFor="ad-media"
                                     hint="Unggah langsung atau pilih dari pustaka media."
-                                    error={form.errors.banner ?? form.errors.media_id}
+                                    error={bannerError ?? form.errors.banner ?? form.errors.media_id}
                                     className="sm:col-span-2"
                                 >
                                     <div className="space-y-3">
